@@ -89,7 +89,7 @@ jobs:
           fi
 
           echo "Rendering $SCENE_FILE with scene $SCENE_NAME"
-          manim -q h "$SCENE_FILE" "$SCENE_NAME"
+          PYTHONPATH=. manim -q h "$SCENE_FILE" "$SCENE_NAME"
 
       - name: Upload to YouTube
         run: |
