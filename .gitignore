@@ -1,0 +1,72 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
+
+# Manim
+media/
+video_output/
+output/
+
+# Data files (generated, large)
+data/*.csv
+data/*.json
+data/*.parquet
+
+# Thumbnails (generated)
+content/thumbnails/*.png
+
+# Current topic state (generated)
+content/current_topic.txt
+content/current_scene.txt
+
+# Published log (committed but auto-updated)
+content/published.txt
+
+# Token file (contains secrets - NEVER COMMIT)
+token.json
+client_secret.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Jupyter
+.ipynb_checkpoints/

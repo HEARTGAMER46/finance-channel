@@ -1,0 +1,177 @@
+name: Daily Finance Video Render & Upload
+
+on:
+  schedule:
+    # Mon-Fri: 4 reels per day at 6 AM, 9 AM, 12 PM, 3 PM EST
+    - cron: '0 10 * * 1-5'   # 6 AM EST
+    - cron: '0 13 * * 1-5'   # 9 AM EST
+    - cron: '0 16 * * 1-5'   # 12 PM EST
+    - cron: '0 19 * * 1-5'   # 3 PM EST
+    # Saturday: 1 long video at 9 AM EST
+    - cron: '0 13 * * 6'
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: 'Scene class name to render (e.g., SP500Returns)'
+        required: true
+        type: string
+      topic_slug:
+        description: 'Topic folder name (e.g., sp500-10yr-returns)'
+        required: true
+        type: string
+      format:
+        description: 'Format: reel (vertical) or long (horizontal)'
+        required: false
+        type: choice
+        options: ['reel', 'long']
+        default: 'long'
+
+env:
+  MANIM_QUALITY: 'high'
+  PYTHON_VERSION: '3.11'
+
+jobs:
+  render-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libcairo2-dev \
+            libpango1.0-dev \
+            libgif-dev \
+            ffmpeg \
+            texlive-latex-base \
+            texlive-latex-extra \
+            texlive-fonts-recommended
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Fetch latest data
+        run: |
+          python scripts/fetch_fred.py --all
+          python scripts/fetch_yfinance.py --all
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          ALPHA_VANTAGE_KEY: ${{ secrets.ALPHA_VANTAGE_KEY }}
+
+      - name: Determine format and schedule
+        id: schedule
+        run: |
+          DAY=$(date -u +%u)  # 1=Mon, 7=Sun
+          HOUR=$(date -u +%H)
+
+          if [ "$DAY" = "7" ]; then
+            echo "format=long" >> $GITHUB_OUTPUT
+            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "Sunday - skipping"
+            exit 0
+          fi
+
+          if [ "$DAY" = "6" ]; then
+            # Saturday - long format
+            echo "format=long" >> $GITHUB_OUTPUT
+            echo "skip=false" >> $GITHUB_OUTPUT
+          else
+            # Mon-Fri - reel format
+            echo "format=reel" >> $GITHUB_OUTPUT
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Determine scene to render
+        id: scene
+        if: steps.schedule.outputs.skip != 'true'
+        run: |
+          if [ -n "${{ github.event.inputs.scene }}" ]; then
+            echo "scene=${{ github.event.inputs.scene }}" >> $GITHUB_OUTPUT
+            echo "topic_slug=${{ github.event.inputs.topic_slug }}" >> $GITHUB_OUTPUT
+            echo "format=${{ github.event.inputs.format }}" >> $GITHUB_OUTPUT
+          else
+            # Auto-pick next topic from queue based on format
+            python scripts/pick_next_topic.py --format "${{ steps.schedule.outputs.format }}"
+            echo "scene=$(cat .next_scene)" >> $GITHUB_OUTPUT
+            echo "topic_slug=$(cat .next_topic)" >> $GITHUB_OUTPUT
+            echo "format=$(cat .next_format)" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Render video with Manim
+        if: steps.schedule.outputs.skip != 'true'
+        run: |
+          if [ "${{ steps.scene.outputs.format }}" = "reel" ]; then
+            # Vertical 9:16 for Shorts/Reels
+            manim -q${{ env.MANIM_QUALITY[0] }} --format=reel scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
+          else
+            # Horizontal 16:9 for long-form
+            manim -q${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
+          fi
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+
+      - name: Find rendered video
+        if: steps.schedule.outputs.skip != 'true'
+        id: video
+        run: |
+          VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
+          echo "path=$VIDEO_PATH" >> $GITHUB_OUTPUT
+          echo "Video found at: $VIDEO_PATH"
+
+      - name: Generate thumbnail
+        if: steps.schedule.outputs.skip != 'true'
+        run: |
+          python scripts/generate_thumbnail.py \
+            --topic "${{ steps.scene.outputs.topic_slug }}" \
+            --scene "${{ steps.scene.outputs.scene }}" \
+            --format "${{ steps.scene.outputs.format }}" \
+            --output "thumbnails/${{ steps.scene.outputs.topic_slug }}.png"
+
+      - name: Upload to YouTube
+        if: steps.schedule.outputs.skip != 'true' && env.YT_REFRESH_TOKEN != ''
+        run: |
+          python upload.py \
+            --video "${{ steps.video.outputs.path }}" \
+            --thumbnail "thumbnails/${{ steps.scene.outputs.topic_slug }}.png" \
+            --topic "${{ steps.scene.outputs.topic_slug }}" \
+            --scene "${{ steps.scene.outputs.scene }}" \
+            --format "${{ steps.scene.outputs.format }}"
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+
+      - name: Mark topic as published
+        if: steps.schedule.outputs.skip != 'true' && success() && env.YT_REFRESH_TOKEN != ''
+        run: |
+          python scripts/mark_published.py --topic "${{ steps.scene.outputs.topic_slug }}"
+
+      - name: Upload video as artifact (backup)
+        if: steps.schedule.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.scene.outputs.scene }}-${{ github.run_number }}
+          path: ${{ steps.video.outputs.path }}
+          retention-days: 30
+
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "::error::Render or upload failed for ${{ steps.scene.outputs.scene }}"
