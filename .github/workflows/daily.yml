@@ -117,7 +117,7 @@ jobs:
       - name: Render video with Manim
         if: steps.schedule.outputs.skip != 'true'
         run: |
-          if [ "${{ steps.scene.outputs.format }}" = "reel" ]; then
+          if [ "${{ steps.scene.outputs.}}" = ]; then
             # Vertical 9:16 for Shorts/Reels
           manim -q${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
           else
