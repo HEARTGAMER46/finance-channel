@@ -101,7 +101,7 @@ jobs:
       - name: Render video with Manim
         if: steps.schedule.outputs.skip != 'true'
         run: |
-          manim -q${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
+          manim -${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
 
