@@ -119,7 +119,7 @@ jobs:
         run: |
           if [ "${{ steps.scene.outputs.format }}" = "reel" ]; then
             # Vertical 9:16 for Shorts/Reels
-            manim -q${{ env.MANIM_QUALITY[0] }} --format=reel scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
+            manim -q${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
           else
             # Horizontal 16:9 for long-form
             manim -q${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
