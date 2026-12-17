@@ -163,7 +163,7 @@ def upload_video(
     video_path: str,
     thumbnail_path: str = None,
     topic_slug: str = "",
-    privacy_status: str = "private",  # "private", "unlisted", "public"
+    privacy_status: str = "public",  # "private", "unlisted", "public"
     publish_at: str = None,  # ISO 8601 for scheduled publish
 ) -> dict:
     """Upload video to YouTube."""

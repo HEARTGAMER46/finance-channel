@@ -118,18 +118,13 @@ jobs:
           python scripts/generate_thumbnail.py --topic "${{ steps.scene.outputs.topic_slug }}" --scene "${{ steps.scene.outputs.scene }}" --format "${{ steps.scene.outputs.format }}" --output "thumbnails/${{ steps.scene.outputs.topic_slug }}.png"
 
       - name: Upload to YouTube
-        if: steps.schedule.outputs.skip != 'true' && env.YT_REFRESH_TOKEN != ''
+        if: steps.schedule.outputs.skip != 'true'
         run: |
-          python upload.py --video "${{ steps.video.outputs.path }}" --thumbnail "thumbnails/${{ steps.scene.outputs.topic_slug }}.png" --topic "${{ steps.scene.outputs.topic_slug }}" --scene "${{ steps.scene.outputs.scene }}" --format "${{ steps.scene.outputs.format }}"
+          python upload.py --video "${{ steps.video.outputs.path }}" --thumbnail "thumbnails/${{ steps.scene.outputs.topic_slug }}.png" --topic "${{ steps.scene.outputs.topic_slug }}" --privacy public
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
-
-      - name: Mark topic as published
-        if: steps.schedule.outputs.skip != 'true' && success() && env.YT_REFRESH_TOKEN != ''
-        run: |
-          python scripts/mark_published.py --topic "${{ steps.scene.outputs.topic_slug }}"
 
       - name: Upload video as artifact (backup)
         if: steps.schedule.outputs.skip != 'true'
