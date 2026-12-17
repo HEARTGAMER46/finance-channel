@@ -2,27 +2,16 @@ name: Daily Finance Video Render & Upload
 
 on:
   schedule:
-    - cron: '0 10 * * 1-5'
-    - cron: '0 13 * * 1-5'
-    - cron: '0 16 * * 1-5'
-    - cron: '0 19 * * 1-5'
-    - cron: '0 13 * * 6'
+    - cron: '0 10 * * 1-5' # 6 AM EST (Reel)
+    - cron: '0 13 * * 1-5' # 9 AM EST (Reel)
+    - cron: '0 16 * * 1-5' # 12 PM EST (Reel)
+    - cron: '0 19 * * 1-5' # 3 PM EST (Reel)
+    - cron: '0 13 * * 6'   # 9 AM EST Saturday (Long)
   workflow_dispatch:
     inputs:
-      scene:
-        description: 'Scene class name to render'
-        required: true
-        type: string
-      topic_slug:
-        description: 'Topic folder name'
-        required: true
-        type: string
-      format:
-        description: 'Format: reel or long'
-        required: false
-        type: choice
-        options: ['reel', 'long']
-        default: 'long'
+      scene: { description: 'Scene name', required: true, type: string }
+      topic_slug: { description: 'Topic slug', required: true, type: string }
+      format: { description: 'reel or long', required: false, type: choice, options: ['reel', 'long'], default: 'long' }
 
 env:
   MANIM_QUALITY: 'high'
@@ -31,29 +20,19 @@ env:
 jobs:
   render-and-upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      id-token: write
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
 
-      - name: Install system dependencies
+      - name: Install System Deps
         run: |
           sudo apt-get update
           sudo apt-get install -y libcairo2-dev libpango1.0-dev libgif-dev ffmpeg texlive-latex-base texlive-latex-extra texlive-fonts-recommended
 
-      - name: Install Python dependencies
+      - name: Install Python Deps
         run: |
           pip install --upgrade pip
           pip install -r requirements.txt
@@ -92,35 +71,35 @@ jobs:
             echo "topic_slug=${{ github.event.inputs.topic_slug }}" >> $GITHUB_OUTPUT
             echo "format=${{ github.event.inputs.format }}" >> $GITHUB_OUTPUT
           else
-            python scripts/pick_next_topic.py --format "${{ steps.schedule.outputs.format }}"
+            python scripts/pick_next_topic.py --format $([ "$(date +%u)" -eq 6 ] && echo "long" || echo "reel")
             echo "scene=$(cat .next_scene)" >> $GITHUB_OUTPUT
             echo "topic_slug=$(cat .next_topic)" >> $GITHUB_OUTPUT
             echo "format=$(cat .next_format)" >> $GITHUB_OUTPUT
           fi
 
-      - name: Render video with Manim
-        if: steps.schedule.outputs.skip != 'true'
+      - name: Render Video
         run: |
-          manim -q ${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
-        env:
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          SCENE_NAME="${{ steps.scene.outputs.scene }}"
+          SCENE_FILE="scenes/${{ steps.scene.outputs.topic_slug }}.py"
 
-      - name: Find rendered video
-        if: steps.schedule.outputs.skip != 'true'
-        id: video
-        run: |
-          VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
-          echo "path=$VIDEO_PATH" >> $GITHUB_OUTPUT
+          if [ ! -f "$SCENE_FILE" ]; then
+            echo "::error::Scene file not found: $SCENE_FILE"
+            find scenes -type f
+            exit 1
+          fi
 
-      - name: Generate thumbnail
-        if: steps.schedule.outputs.skip != 'true'
-        run: |
-          python scripts/generate_thumbnail.py --topic "${{ steps.scene.outputs.topic_slug }}" --scene "${{ steps.scene.outputs.scene }}" --format "${{ steps.scene.outputs.format }}" --output "thumbnails/${{ steps.scene.outputs.topic_slug }}.png"
+          echo "Rendering $SCENE_FILE with scene $SCENE_NAME"
+          manim -q h "$SCENE_FILE" "$SCENE_NAME"
 
       - name: Upload to YouTube
-        if: steps.schedule.outputs.skip != 'true'
         run: |
-          python upload.py --video "${{ steps.video.outputs.path }}" --thumbnail "thumbnails/${{ steps.scene.outputs.topic_slug }}.png" --topic "${{ steps.scene.outputs.topic_slug }}" --privacy public
+          VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
+          if [ -z "$VIDEO_PATH" ]; then
+            echo "::error::Video file not found for ${{ steps.scene.outputs.scene }}"
+            find media/videos -type f
+            exit 1
+          fi
+          python upload.py --video "$VIDEO_PATH" --topic "${{ steps.scene.outputs.topic_slug }}" --privacy public
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
@@ -138,3 +117,6 @@ jobs:
         if: failure()
         run: |
           echo "::error::Render or upload failed for ${{ steps.scene.outputs.scene }}"
+
+      - name: Mark Published
+        run: python scripts/mark_published.py --topic "${{ steps.scene.outputs.topic_slug }}"
