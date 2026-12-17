@@ -2,50 +2,64 @@ name: Daily Finance Video Render & Upload
 
 on:
   schedule:
-    - cron: '0 10 * * 1-5'
-    - cron: '0 13 * * 1-5'
-    - cron: '0 16 * * 1-5'
-    - cron: '0 19 * * 1-5'
-    - cron: '0 13 * * 6'
-
+    - cron: '0 10 * * 1-5' # 6 AM EST (Reel)
+    - cron: '0 13 * * 1-5' # 9 AM EST (Reel)
+    - cron: '0 16 * * 1-5' # 12 PM EST (Reel)
+    - cron: '0 19 * * 1-5' # 3 PM EST (Reel)
+    - cron: '0 13 * * 6'   # 9 AM EST Saturday (Long)
   workflow_dispatch:
     inputs:
-      scene:
-        description: 'Scene class name to render'
-        required: true
-        type: string
-      topic_slug:
-        description: 'Topic folder name'
-        required: true
-        type: string
-      format:
-        description: 'Format: reel or long'
-        required: false
-        type: choice
-        options:
-          - reel
-          - long
-        default: long
+      scene: { description: 'Scene name', required: true, type: string }
+      topic_slug: { description: 'Topic slug', required: true, type: string }
+      format: { description: 'reel or long', required: false, type: choice, options: ['reel', 'long'], default: 'long' }
 
 env:
-  MANIM_QUALITY: 'h'
+  MANIM_QUALITY: 'high'
   PYTHON_VERSION: '3.11'
-  HAS_YOUTUBE_TOKEN: ${{ secrets.YT_REFRESH_TOKEN != '' }}
 
 jobs:
   render-and-upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-
-    permissions:
-      contents: read
-      id-token: write
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          fetch-depth: 0
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
 
-      - name: Set up Python
-        uses: actions/
+      - name: Install System Deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libcairo2-dev libpango1.0-dev libgif-dev ffmpeg
+
+      - name: Install Python Deps
+        run: pip install -r requirements.txt
+
+      - name: Pick Next Topic
+        id: scene
+        run: |
+          if [ -n "${{ github.event.inputs.scene }}" ]; then
+            echo "scene=${{ github.event.inputs.scene }}" >> $GITHUB_OUTPUT
+            echo "topic_slug=${{ github.event.inputs.topic_slug }}" >> $GITHUB_OUTPUT
+            echo "format=${{ github.event.inputs.format }}" >> $GITHUB_OUTPUT
+          else
+            python scripts/pick_next_topic.py --format $([ "$(date +%u)" -eq 6 ] && echo "long" || echo "reel")
+            echo "scene=$(cat .next_scene)" >> $GITHUB_OUTPUT
+            echo "topic_slug=$(cat .next_topic)" >> $GITHUB_OUTPUT
+            echo "format=$(cat .next_format)" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Render Video
+        run: manim -qh ${{ env.MANIM_QUALITY[0] }} scenes/${{ steps.scene.outputs.topic_slug }}.py ${{ steps.scene.outputs.scene }}
+
+      - name: Upload to YouTube
+        run: |
+          VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
+          python upload.py --video "$VIDEO_PATH" --topic "${{ steps.scene.outputs.topic_slug }}" --privacy public
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+
+      - name: Mark Published
+        run: python scripts/mark_published.py --topic "${{ steps.scene.outputs.topic_slug }}"
