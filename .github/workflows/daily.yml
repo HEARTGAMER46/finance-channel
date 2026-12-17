@@ -80,10 +80,10 @@ jobs:
       - name: Render Video
         run: |
           SCENE_NAME="${{ steps.scene.outputs.scene }}"
-          SCENE_FILE="scenes/${{ steps.scene.outputs.topic_slug }}.py"
+          SCENE_FILE=$(grep -RlE "^[[:space:]]*class[[:space:]]+${SCENE_NAME}[[:space:]]*\(" scenes --include='*.py' | head -n 1)
 
-          if [ ! -f "$SCENE_FILE" ]; then
-            echo "::error::Scene file not found: $SCENE_FILE"
+          if [ -z "$SCENE_FILE" ]; then
+            echo "::error::Scene file not found for class $SCENE_NAME"
             find scenes -type f
             exit 1
           fi
