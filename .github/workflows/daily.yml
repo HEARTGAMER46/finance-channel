@@ -2,11 +2,13 @@ name: Daily Finance Video Render & Upload
 
 on:
   schedule:
-    - cron: '0 10 * * 1-5' # 6 AM EST (Reel)
-    - cron: '0 13 * * 1-5' # 9 AM EST (Reel)
-    - cron: '0 16 * * 1-5' # 12 PM EST (Reel)
-    - cron: '0 19 * * 1-5' # 3 PM EST (Reel)
-    - cron: '0 13 * * 6'   # 9 AM EST Saturday (Long)
+    # Weekday reels (Mon-Fri) at 6 AM, 9 AM, 12 PM, 3 PM EST (UTC-5)
+    - cron: '0 11 * * 1-5' # 6 AM EST (Reel)
+    - cron: '0 14 * * 1-5' # 9 AM EST (Reel)
+    - cron: '0 17 * * 1-5' # 12 PM EST (Reel)
+    - cron: '0 20 * * 1-5' # 3 PM EST (Reel)
+    # Saturday long-form at 9 AM EST
+    - cron: '0 14 * * 6'   # 9 AM EST Saturday (Long)
   workflow_dispatch:
     inputs:
       scene: { description: 'Scene name', required: true, type: string }
@@ -48,36 +50,62 @@ jobs:
       - name: Determine format and schedule
         id: schedule
         run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "skip=false" >> $GITHUB_OUTPUT
+            echo "format=${{ github.event.inputs.format }}" >> $GITHUB_OUTPUT
+            exit 0
+          fi
+
+          # GitHub Actions runs in UTC. Our cron schedule:
+          # Mon-Fri: 11:00, 14:00, 17:00, 20:00 UTC = 6 AM, 9 AM, 12 PM, 3 PM EST
+          # Sat: 14:00 UTC = 9 AM EST
           DAY=$(date -u +%u)
+          HOUR=$(date -u +%H)
+
           if [ "$DAY" = "7" ]; then
+            # Sunday - skip entirely
             echo "format=long" >> $GITHUB_OUTPUT
             echo "skip=true" >> $GITHUB_OUTPUT
             exit 0
           fi
+
           if [ "$DAY" = "6" ]; then
-            echo "format=long" >> $GITHUB_OUTPUT
-            echo "skip=false" >> $GITHUB_OUTPUT
+            # Saturday - long form at 14:00 UTC (9 AM EST)
+            if [ "$HOUR" = "14" ]; then
+              echo "format=long" >> $GITHUB_OUTPUT
+              echo "skip=false" >> $GITHUB_OUTPUT
+            else
+              echo "format=reel" >> $GITHUB_OUTPUT
+              echo "skip=true" >> $GITHUB_OUTPUT
+            fi
           else
-            echo "format=reel" >> $GITHUB_OUTPUT
-            echo "skip=false" >> $GITHUB_OUTPUT
+            # Mon-Fri - reels at 11, 14, 17, 20 UTC
+            if [ "$HOUR" = "11" ] || [ "$HOUR" = "14" ] || [ "$HOUR" = "17" ] || [ "$HOUR" = "20" ]; then
+              echo "format=reel" >> $GITHUB_OUTPUT
+              echo "skip=false" >> $GITHUB_OUTPUT
+            else
+              echo "format=reel" >> $GITHUB_OUTPUT
+              echo "skip=true" >> $GITHUB_OUTPUT
+            fi
           fi
 
       - name: Determine scene to render
         id: scene
-        if: steps.schedule.outputs.skip != 'true'
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
           if [ -n "${{ github.event.inputs.scene }}" ]; then
             echo "scene=${{ github.event.inputs.scene }}" >> $GITHUB_OUTPUT
             echo "topic_slug=${{ github.event.inputs.topic_slug }}" >> $GITHUB_OUTPUT
             echo "format=${{ github.event.inputs.format }}" >> $GITHUB_OUTPUT
           else
-            python scripts/pick_next_topic.py --format $([ "$(date +%u)" -eq 6 ] && echo "long" || echo "reel")
+            python scripts/pick_next_topic.py --format $([ "$(date -u +%u)" -eq 6 ] && echo "long" || echo "reel")
             echo "scene=$(cat .next_scene)" >> $GITHUB_OUTPUT
             echo "topic_slug=$(cat .next_topic)" >> $GITHUB_OUTPUT
             echo "format=$(cat .next_format)" >> $GITHUB_OUTPUT
           fi
 
       - name: Render Video
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
           SCENE_NAME="${{ steps.scene.outputs.scene }}"
           SCENE_FILE=$(grep -RlE "^[[:space:]]*class[[:space:]]+${SCENE_NAME}[[:space:]]*\(" scenes --include='*.py' | head -n 1)
@@ -92,6 +120,7 @@ jobs:
           PYTHONPATH=. manim -q h "$SCENE_FILE" "$SCENE_NAME"
 
       - name: Upload to YouTube
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
           VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
           if [ -z "$VIDEO_PATH" ]; then
@@ -106,11 +135,11 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
 
       - name: Upload video as artifact (backup)
-        if: steps.schedule.outputs.skip != 'true'
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.scene.outputs.scene }}-${{ github.run_number }}
-          path: ${{ steps.video.outputs.path }}
+          path: media/videos/
           retention-days: 30
 
       - name: Notify on failure
@@ -119,4 +148,5 @@ jobs:
           echo "::error::Render or upload failed for ${{ steps.scene.outputs.scene }}"
 
       - name: Mark Published
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: python scripts/mark_published.py --topic "${{ steps.scene.outputs.topic_slug }}"
