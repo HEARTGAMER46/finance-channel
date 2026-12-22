@@ -119,6 +119,42 @@ jobs:
           echo "Rendering $SCENE_FILE with scene $SCENE_NAME"
           PYTHONPATH=. manim -q h "$SCENE_FILE" "$SCENE_NAME"
 
+      - name: Generate free TTS narration
+        id: tts
+        run: |
+          mkdir -p tts
+          SCENE_NAME="${{ steps.scene.outputs.scene }}"
+          # Generate short TTS narration using espeak (free, no API)
+          case "$SCENE_NAME" in
+            SP500Returns)
+              espeak "S&P 500 returns today. Watch the full video for details." -w tts/out.mp3 -v en-us 2>/dev/null || python3 -c "
+import pyttsx3
+engine = pyttsx3.init()
+engine.save_to_file('S&P 500 returns today. Watch the full video for details.', 'tts/out.mp3')
+engine.runAndWait()
+" ;;
+            unemployment-claims)
+              espeak "Weekly unemployment claims move markets. See the full video for the latest numbers." -w tts/out.mp3 -v en-us 2>/dev/null || python3 -c "
+import pyttsx3
+engine = pyttsx3.init()
+engine.save_to_file('Weekly unemployment claims move markets. See the full video for the latest numbers.', 'tts/out.mp3')
+engine.runAndWait()
+" ;;
+            *)
+              espeak "Market update for today. Full details in the video." -w tts/out.mp3 -v en-us 2>/dev/null || python3 -c "
+import pyttsx3
+engine = pyttsx3.init()
+engine.save_to_file('Market update for today. Full details in the video.', 'tts/out.mp3')
+engine.runAndWait()
+" ;;
+          espeak -v en-us -w tts/out.mp3 "Market update for today. Full details in the video." 2>/dev/null || true
+          echo "tts_file=tts/out.mp3" >> $GITHUB_OUTPUT
+
+      - name: Merge TTS with rendered video
+        run: |
+          ffmpeg -i media/videos/${{ steps.scene.outputs.scene }}.mp4 -i tts/out.mp3 -c copy -shortest media/videos/${{ steps.scene.outputs.scene }}-with-audio.mp4
+          mv media/videos/${{ steps.scene.outputs.scene }}-with-audio.mp4 media/videos/${{ steps.scene.outputs.scene }}.mp4
+
       - name: Upload to YouTube
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
