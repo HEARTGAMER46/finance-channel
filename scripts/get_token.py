@@ -6,6 +6,21 @@ Run this ONCE locally, then add the refresh token to GitHub Secrets.
 
 import os
 import json
+import ssl
+
+# Globally disable SSL certificate verification for this local script run
+ssl._create_default_https_context = ssl._create_unverified_context
+
+# Also disable SSL verification for requests library (used by google-auth)
+import requests
+requests.packages.urllib3.disable_warnings()
+# Monkey-patch requests to not verify SSL
+original_request = requests.Session.request
+def unverified_request(self, *args, **kwargs):
+    kwargs['verify'] = False
+    return original_request(self, *args, **kwargs)
+requests.Session.request = unverified_request
+
 from google_auth_oauthlib.flow import InstalledAppFlow
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
