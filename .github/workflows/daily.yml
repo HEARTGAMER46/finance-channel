@@ -150,8 +150,14 @@ jobs:
 
       - name: Merge TTS with rendered video
         run: |
-          ffmpeg -i media/videos/${{ steps.scene.outputs.scene }}.mp4 -i tts/out.mp3 -c copy -shortest media/videos/${{ steps.scene.outputs.scene }}-with-audio.mp4
-          mv media/videos/${{ steps.scene.outputs.scene }}-with-audio.mp4 media/videos/${{ steps.scene.outputs.scene }}.mp4
+          VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
+          if [ -z "$VIDEO_PATH" ]; then
+            echo "::error::Video file not found for ${{ steps.scene.outputs.scene }}"
+            find media/videos -type f
+            exit 1
+          fi
+          ffmpeg -y -i "$VIDEO_PATH" -i tts/out.mp3 -c:v copy -c:a aac -shortest "${VIDEO_PATH%.mp4}-audio.mp4"
+          mv "${VIDEO_PATH%.mp4}-audio.mp4" "$VIDEO_PATH"
 
       - name: Upload to YouTube
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
