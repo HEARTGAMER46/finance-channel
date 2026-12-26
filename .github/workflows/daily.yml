@@ -132,20 +132,20 @@ jobs:
           echo "Rendering $SCENE_FILE with scene $SCENE_NAME"
           PYTHONPATH=. manim -q h "$SCENE_FILE" "$SCENE_NAME"
 
-      - name: Generate free TTS narration
+      - name: Generate ultra-realistic neural TTS narration
         id: tts
         run: |
           mkdir -p tts
           SCENE_NAME="${{ steps.scene.outputs.scene }}"
-          # Generate short TTS narration using espeak (free, no API)
           case "$SCENE_NAME" in
             SP500Returns)
-              espeak "SP 500 returns today. Watch the full video for details." -w tts/out.mp3 -v en-us 2>/dev/null || python3 -c "import pyttsx3; engine = pyttsx3.init(); engine.save_to_file('SP 500 returns today. Watch the full video for details.', 'tts/out.mp3'); engine.runAndWait()" ;;
+              TEXT="SP 500 returns today. Watch the full video for details." ;;
             unemployment-claims)
-              espeak "Weekly unemployment claims move markets. See the full video for the latest numbers." -w tts/out.mp3 -v en-us 2>/dev/null || python3 -c "import pyttsx3; engine = pyttsx3.init(); engine.save_to_file('Weekly unemployment claims move markets. See the full video for the latest numbers.', 'tts/out.mp3'); engine.runAndWait()" ;;
+              TEXT="Weekly unemployment claims move markets. See the full video for the latest numbers." ;;
             *)
-              espeak "Market update for today. Full details in the video." -w tts/out.mp3 -v en-us 2>/dev/null || python3 -c "import pyttsx3; engine = pyttsx3.init(); engine.save_to_file('Market update for today. Full details in the video.', 'tts/out.mp3'); engine.runAndWait()" ;;
+              TEXT="Market update for today. Full details in the video." ;;
           esac
+          edge-tts --voice en-US-ChristopherNeural --text "$TEXT" --write-media tts/out.mp3
           echo "tts_file=tts/out.mp3" >> $GITHUB_OUTPUT
 
       - name: Merge TTS with rendered video
