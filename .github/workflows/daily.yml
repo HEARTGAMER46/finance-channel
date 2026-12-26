@@ -132,7 +132,7 @@ jobs:
           echo "Rendering $SCENE_FILE with scene $SCENE_NAME"
           PYTHONPATH=. manim -q h "$SCENE_FILE" "$SCENE_NAME"
 
-      - name: Generate ultra-realistic neural TTS narration
+      - name: Generate TTS narration
         id: tts
         run: |
           mkdir -p tts
@@ -145,7 +145,7 @@ jobs:
             *)
               TEXT="Market update for today. Full details in the video." ;;
           esac
-          edge-tts --voice en-US-ChristopherNeural --text "$TEXT" --write-media tts/out.mp3
+          python -c "from gtts import gTTS; gTTS(text='$TEXT', lang='en', slow=False).save('tts/out.mp3')"
           echo "tts_file=tts/out.mp3" >> $GITHUB_OUTPUT
 
       - name: Merge TTS with rendered video
