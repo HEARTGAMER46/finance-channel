@@ -11,9 +11,22 @@ on:
     - cron: '0 14 * * 6'   # 9 AM EST Saturday (Long)
   workflow_dispatch:
     inputs:
-      scene: { description: 'Scene name', required: true, type: string }
-      topic_slug: { description: 'Topic slug', required: true, type: string }
-      format: { description: 'reel or long', required: false, type: choice, options: ['reel', 'long'], default: 'long' }
+      scene:
+        description: 'Scene name'
+        required: true
+        type: string
+      topic_slug:
+        description: 'Topic slug'
+        required: true
+        type: string
+      format:
+        description: 'reel or long'
+        required: false
+        type: choice
+        options:
+          - reel
+          - long
+        default: 'long'
 
 env:
   MANIM_QUALITY: 'high'
@@ -142,12 +155,6 @@ engine.runAndWait()
 " ;;
             *)
               espeak "Market update for today. Full details in the video." -w tts/out.mp3 -v en-us 2>/dev/null || python3 -c "
-import pyttsx3
-engine = pyttsx3.init()
-engine.save_to_file('Market update for today. Full details in the video.', 'tts/out.mp3')
-engine.runAndWait()
-" ;;
-          espeak -v en-us -w tts/out.mp3 "Market update for today. Full details in the video." 2>/dev/null || python3 -c "
 import pyttsx3
 engine = pyttsx3.init()
 engine.save_to_file('Market update for today. Full details in the video.', 'tts/out.mp3')
