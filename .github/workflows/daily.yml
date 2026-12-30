@@ -106,11 +106,27 @@ jobs:
         id: scene
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
+          # For manual runs, auto-pick topic unless explicitly provided
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "scene=${{ github.event.inputs.scene }}" >> "$GITHUB_OUTPUT"
-            echo "topic_slug=${{ github.event.inputs.topic_slug }}" >> "$GITHUB_OUTPUT"
-            echo "format=${{ github.event.inputs.format }}" >> "$GITHUB_OUTPUT"
+            INPUT_SCENE="${{ github.event.inputs.scene }}"
+            INPUT_TOPIC="${{ github.event.inputs.topic_slug }}"
+            INPUT_FORMAT="${{ github.event.inputs.format }}"
+
+            if [ -n "$INPUT_SCENE" ] && [ "$INPUT_SCENE" != "SP500Returns" ] && [ -n "$INPUT_TOPIC" ] && [ "$INPUT_TOPIC" != "sp500-returns" ]; then
+              # User explicitly provided non-default values - use them
+              echo "scene=$INPUT_SCENE" >> "$GITHUB_OUTPUT"
+              echo "topic_slug=$INPUT_TOPIC" >> "$GITHUB_OUTPUT"
+              echo "format=$INPUT_FORMAT" >> "$GITHUB_OUTPUT"
+            else
+              # Auto-pick for the selected format
+              python scripts/pick_next_topic.py --format "$INPUT_FORMAT"
+
+              echo "scene=$(cat .next_scene)" >> "$GITHUB_OUTPUT"
+              echo "topic_slug=$(cat .next_topic)" >> "$GITHUB_OUTPUT"
+              echo "format=$(cat .next_format)" >> "$GITHUB_OUTPUT"
+            fi
           else
+            # Scheduled runs always auto-pick
             python scripts/pick_next_topic.py --format "${{ steps.schedule.outputs.format }}"
 
             echo "scene=$(cat .next_scene)" >> "$GITHUB_OUTPUT"
