@@ -7,6 +7,7 @@ from manim import *
 from scenes.library import *
 import pandas as pd
 import numpy as np
+import traceback
 
 # Override config for vertical format
 config.pixel_width = 1080
@@ -431,6 +432,7 @@ class ReelUnemploymentClaims(ReelBase):
         # Hook
         hook = Text("Recession Signal Flashing?", font_size=52, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
         hook.to_edge(UP, buff=1.0)
+        hook.set_width(7.5)  # Prevent clipping in 9-unit frame width
         subtitle = Text("Initial Jobless Claims & Sahm Rule", font_size=30, color=FinanceColors.TEXT_SECONDARY)
         subtitle.next_to(hook, DOWN, buff=0.2)
 
@@ -438,13 +440,14 @@ class ReelUnemploymentClaims(ReelBase):
         self.play(FadeIn(subtitle, shift=UP*0.3), run_time=0.3)
         self.wait(0.5)
 
-        # Load FRED ICSA (Initial Claims)
+        # Load FRED ICSA (Initial Claims) — saved as initial_claims.csv by fetch_fred.py
         try:
-            icsa = load_fred("ICSA", start="2020-01-01")
+            icsa = load_fred("initial_claims")
 
             if not icsa.empty:
-                # 4-week moving average
-                icsa["ma4"] = icsa["value"].rolling(4).mean()
+                # 4-week moving average — use first (and only) data column (named "initial_claims")
+                value_col = icsa.columns[0]
+                icsa["ma4"] = icsa[value_col].rolling(4).mean()
                 ma4 = icsa["ma4"].dropna().tail(156)  # Last ~3 years
 
                 # Sahm Rule: 3-month avg unemployment up 0.5pp from 12-month low
@@ -500,7 +503,8 @@ class ReelUnemploymentClaims(ReelBase):
 
                 self.play(FadeOut(chart), FadeOut(current_label), FadeOut(signal), FadeOut(context))
         except Exception as e:
-            msg = Text("Loading claims data...", font_size=36, color=FinanceColors.TEXT_SECONDARY)
+            traceback.print_exc()
+            msg = Text("Loading claims data failed", font_size=36, color=FinanceColors.ACCENT_RED)
             self.play(Write(msg))
             self.wait(1)
             self.play(FadeOut(msg))
