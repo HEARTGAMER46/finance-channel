@@ -127,6 +127,9 @@ class FinanceLineChart(VGroup):
         if len(x_vals) < 2:
             return
 
+        # Store initial y for animate_in
+        self._initial_y = float(y_vals[0])
+
         # Determine ranges
         if x_range is None:
             x_range = [float(x_vals.min()), float(x_vals.max()), (float(x_vals.max()) - float(x_vals.min())) / 5]
@@ -176,9 +179,6 @@ class FinanceLineChart(VGroup):
         ).next_to(self.tracker_dot, UP, buff=0.1)
 
         self.add(self.axes, self.line, self.dots, self.tracker_dot, self.tracker_label)
-
-        if animate:
-            self.play_animation(run_time)
 
     def animate_in(self, scene: Scene, run_time: float = 3):
         """Animate the chart using its parent Scene."""
