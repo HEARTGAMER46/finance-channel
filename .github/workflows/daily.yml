@@ -102,37 +102,32 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Determine Scene
-        id: scene
+      - name: Generate Topic & Script
+        id: topic
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
-          # For manual runs, auto-pick topic unless explicitly provided
+          # For manual runs with explicit inputs, use them
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             INPUT_SCENE="${{ github.event.inputs.scene }}"
             INPUT_TOPIC="${{ github.event.inputs.topic_slug }}"
             INPUT_FORMAT="${{ github.event.inputs.format }}"
 
             if [ -n "$INPUT_SCENE" ] && [ "$INPUT_SCENE" != "SP500Returns" ] && [ -n "$INPUT_TOPIC" ] && [ "$INPUT_TOPIC" != "sp500-returns" ]; then
-              # User explicitly provided non-default values - use them
               echo "scene=$INPUT_SCENE" >> "$GITHUB_OUTPUT"
               echo "topic_slug=$INPUT_TOPIC" >> "$GITHUB_OUTPUT"
               echo "format=$INPUT_FORMAT" >> "$GITHUB_OUTPUT"
-            else
-              # Auto-pick for the selected format
-              python scripts/pick_next_topic.py --format "$INPUT_FORMAT"
-
-              echo "scene=$(cat .next_scene)" >> "$GITHUB_OUTPUT"
-              echo "topic_slug=$(cat .next_topic)" >> "$GITHUB_OUTPUT"
-              echo "format=$(cat .next_format)" >> "$GITHUB_OUTPUT"
+              echo "script=content/script_${INPUT_TOPIC}.txt" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
-          else
-            # Scheduled runs always auto-pick
-            python scripts/pick_next_topic.py --format "${{ steps.schedule.outputs.format }}"
-
-            echo "scene=$(cat .next_scene)" >> "$GITHUB_OUTPUT"
-            echo "topic_slug=$(cat .next_topic)" >> "$GITHUB_OUTPUT"
-            echo "format=$(cat .next_format)" >> "$GITHUB_OUTPUT"
           fi
+
+          # Auto-generate topic and script
+          python scripts/generate_topic.py
+
+          echo "scene=$(cat .next_scene)" >> "$GITHUB_OUTPUT"
+          echo "topic_slug=$(cat .next_topic)" >> "$GITHUB_OUTPUT"
+          echo "format=$(cat .next_format)" >> "$GITHUB_OUTPUT"
+          echo "script=content/script_$(cat .next_topic).txt" >> "$GITHUB_OUTPUT"
 
       # STEP 1: RENDER VIDEO
       - name: Render Video
@@ -141,8 +136,8 @@ jobs:
         run: |
           set -euo pipefail
 
-          SCENE_NAME="${{ steps.scene.outputs.scene }}"
-          TOPIC_SLUG="${{ steps.scene.outputs.topic_slug }}"
+          SCENE_NAME="${{ steps.topic.outputs.scene }}"
+          TOPIC_SLUG="${{ steps.topic.outputs.topic_slug }}"
 
           if [ -f "scenes/${TOPIC_SLUG}.py" ]; then
             SCENE_FILE="scenes/${TOPIC_SLUG}.py"
@@ -196,19 +191,26 @@ jobs:
 
           mkdir -p tts
 
-          SCENE_NAME="${{ steps.scene.outputs.scene }}"
+          SCRIPT_FILE="${{ steps.topic.outputs.script }}"
 
-          case "$SCENE_NAME" in
-            SP500Returns)
-              TEXT="S and P 500 returns today. Watch the full video for details."
-              ;;
-            unemployment-claims)
-              TEXT="Weekly unemployment claims move markets. See the latest numbers."
-              ;;
-            *)
-              TEXT="Market update for today. Full details in the video."
-              ;;
-          esac
+          if [ -f "$SCRIPT_FILE" ]; then
+            TEXT=$(cat "$SCRIPT_FILE")
+            echo "Using generated script: $SCRIPT_FILE"
+          else
+            SCENE_NAME="${{ steps.topic.outputs.scene }}"
+            case "$SCENE_NAME" in
+              SP500Returns)
+                TEXT="S and P 500 returns today. Watch the full video for details."
+                ;;
+              unemployment-claims)
+                TEXT="Weekly unemployment claims move markets. See the latest numbers."
+                ;;
+              *)
+                TEXT="Market update for today. Full details in the video."
+                ;;
+            esac
+            echo "Using fallback script for $SCENE_NAME"
+          fi
 
           python -c "from gtts import gTTS; gTTS(text='$TEXT', lang='en', slow=False).save('tts/out.mp3')"
 
@@ -216,7 +218,7 @@ jobs:
 
           echo "tts_file=tts/out.mp3" >> "$GITHUB_OUTPUT"
 
-          echo "Narration generated successfully."
+          echo "Narration generated successfully. Words: $(echo "$TEXT" | wc -w)"
 
       # STEP 3: MERGE VIDEO AND AUDIO
       - name: Merge TTS with Rendered Video
@@ -275,7 +277,7 @@ jobs:
 
           python upload.py \
             --video "$VIDEO_PATH" \
-            --topic "${{ steps.scene.outputs.topic_slug }}" \
+            --topic "${{ steps.topic.outputs.topic_slug }}" \
             --privacy public
 
           echo "YouTube upload completed."
@@ -300,7 +302,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
           python scripts/mark_published.py \
-            --topic "${{ steps.scene.outputs.topic_slug }}"
+            --topic "${{ steps.topic.outputs.topic_slug }}"
 
       # STEP 7: FAILURE NOTIFICATION
       - name: Notify on Failure
