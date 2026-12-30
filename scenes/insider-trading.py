@@ -1,11 +1,11 @@
 """
-Insider Trading Scene - Reel (9:16)
-Topic: Insider Buying at 2024 Highs: Signal?
+insider-trading scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as InsiderTrading
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = InsiderTrading()
-    scene.render()
+
+class InsiderTrading(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

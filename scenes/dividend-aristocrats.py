@@ -1,11 +1,11 @@
 """
-Dividend Aristocrats Scene - Reel (9:16)
-Topic: Dividend Aristocrats Beating S&P in 2024
+dividend-aristocrats scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as DividendAristocrats
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = DividendAristocrats()
-    scene.render()
+
+class DividendAristocrats(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

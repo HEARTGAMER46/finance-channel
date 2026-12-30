@@ -1,11 +1,11 @@
 """
-Tech Earnings Scene - Reel (9:16)
-Topic: Mag 7 Earnings: AI Spend vs Revenue
+tech-earnings scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as TechEarnings
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = TechEarnings()
-    scene.render()
+
+class TechEarnings(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

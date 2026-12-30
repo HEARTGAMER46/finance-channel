@@ -1,11 +1,11 @@
 """
-Small Caps Scene - Reel (9:16)
-Topic: Russell 2000 Breaking Out: Small Cap Revival?
+small-caps scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as SmallCaps
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = SmallCaps()
-    scene.render()
+
+class SmallCaps(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

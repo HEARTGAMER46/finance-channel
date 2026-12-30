@@ -1,11 +1,11 @@
 """
-Fiscal Deficit Scene - Reel (9:16)
-Topic: US Deficit 7% of GDP: Sustainable?
+fiscal-deficit scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as FiscalDeficit
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = FiscalDeficit()
-    scene.render()
+
+class FiscalDeficit(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

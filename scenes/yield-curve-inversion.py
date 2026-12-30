@@ -1,11 +1,11 @@
 """
-Yield Curve Inversion Scene - Long Form (16:9)
-Topic: Yield Curve Inverted: Recession Coming?
+yield-curve-inversion scene wrapper.
 """
 
 from manim import *
-from scenes.templates.yield_curve import YieldCurveInversion
+from scenes.templates.yield_curve import YieldCurveInversion as _Base
 
-if __name__ == "__main__":
-    scene = YieldCurveInversion()
-    scene.render()
+
+class YieldCurveInversion(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

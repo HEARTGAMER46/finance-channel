@@ -1,11 +1,11 @@
 """
-Yield Curve Steepening Scene - Reel (9:16)
-Topic: Bear Steepener: Long Yields Rising Faster
+yield-curve-steepening scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelOneChart as YieldCurveSteepening
+from scenes.templates.reel_templates import ReelOneChart as _Base
 
-if __name__ == "__main__":
-    scene = YieldCurveSteepening()
-    scene.render()
+
+class YieldCurveSteepening(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

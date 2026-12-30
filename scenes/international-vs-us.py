@@ -1,11 +1,11 @@
 """
-International vs US Scene - Reel (9:16)
-Topic: Ex-US Stocks Cheapest vs US in 40 Years
+international-vs-us scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as InternationalVsUS
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = InternationalVsUS()
-    scene.render()
+
+class InternationalVsUS(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

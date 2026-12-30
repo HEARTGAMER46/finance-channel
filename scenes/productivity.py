@@ -1,11 +1,11 @@
 """
-Productivity Scene - Reel (9:16)
-Topic: Productivity Surge: AI Finally Showing Up?
+productivity scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as Productivity
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = Productivity()
-    scene.render()
+
+class Productivity(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

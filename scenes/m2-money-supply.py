@@ -1,11 +1,11 @@
 """
-M2 Money Supply Scene - Reel (9:16)
-Topic: M2 Money Supply Contracting: What It Means
+m2-money-supply scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as M2MoneySupply
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = M2MoneySupply()
-    scene.render()
+
+class M2MoneySupply(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

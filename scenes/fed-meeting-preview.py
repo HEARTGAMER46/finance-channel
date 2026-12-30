@@ -1,11 +1,11 @@
 """
-Fed Meeting Preview Scene - Long Form (16:9)
-Topic: FOMC Preview: Will Powell Cut 25 or 50 bps?
+fed-meeting-preview scene wrapper.
 """
 
 from manim import *
-from scenes.templates.fed_meeting import FedMeeting
+from scenes.templates.fed_meeting import FedMeeting as _Base
 
-if __name__ == "__main__":
-    scene = FedMeeting()
-    scene.render()
+
+class FedMeeting(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

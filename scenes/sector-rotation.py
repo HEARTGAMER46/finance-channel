@@ -1,11 +1,11 @@
 """
-Sector Rotation Scene - Long Form (16:9)
-Topic: Money Rotating Out of Tech Into These 3 Sectors
+sector-rotation scene wrapper.
 """
 
 from manim import *
-from scenes.templates.sector_rotation import SectorRotation
+from scenes.templates.sector_rotation import SectorRotation as _Base
 
-if __name__ == "__main__":
-    scene = SectorRotation()
-    scene.render()
+
+class SectorRotation(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

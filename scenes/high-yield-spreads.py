@@ -1,11 +1,11 @@
 """
-High Yield Spreads Scene - Reel (9:16)
-Topic: Junk Bond Spreads Widening: Credit Crisis?
+high-yield-spreads scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as HighYieldSpreads
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = HighYieldSpreads()
-    scene.render()
+
+class HighYieldSpreads(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

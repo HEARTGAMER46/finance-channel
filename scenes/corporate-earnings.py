@@ -1,11 +1,11 @@
 """
-Corporate Earnings Scene - Reel (9:16)
-Topic: S&P 500 Earnings Growth Turning Positive
+corporate-earnings scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as CorporateEarnings
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = CorporateEarnings()
-    scene.render()
+
+class CorporateEarnings(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

@@ -1,11 +1,11 @@
 """
-Put/Call Ratio Scene - Reel (9:16)
-Topic: Put/Call Ratio Spike: Fear or Hedging?
+put-call-ratio scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as PutCallRatio
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = PutCallRatio()
-    scene.render()
+
+class PutCallRatio(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

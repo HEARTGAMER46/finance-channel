@@ -1,11 +1,11 @@
 """
-Bank Lending Scene - Reel (9:16)
-Topic: Bank Lending Standards Tightest Since 2008
+bank-lending scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as BankLending
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = BankLending()
-    scene.render()
+
+class BankLending(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

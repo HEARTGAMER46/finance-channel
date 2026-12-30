@@ -1,11 +1,11 @@
 """
-Real Rates Scene - Reel (9:16)
-Topic: Real Yields at 15-Year Highs: Valuation Killer
+real-rates scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as RealRates
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = RealRates()
-    scene.render()
+
+class RealRates(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

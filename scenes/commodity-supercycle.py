@@ -1,11 +1,11 @@
 """
-Commodity Supercycle Scene - Reel (9:16)
-Topic: Copper & Gold Signaling New Supercycle
+commodity-supercycle scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as CommoditySupercycle
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = CommoditySupercycle()
-    scene.render()
+
+class CommoditySupercycle(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

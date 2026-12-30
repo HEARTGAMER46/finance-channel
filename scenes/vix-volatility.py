@@ -1,11 +1,11 @@
 """
-VIX Volatility Scene - Reel (9:16)
-Topic: VIX Spikes Above 20: Buy the Dip?
+vix-volatility scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as VIXVolatility
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = VIXVolatility()
-    scene.render()
+
+class VIXVolatility(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

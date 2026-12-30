@@ -1,11 +1,11 @@
 """
-Bitcoin ETF Flows Scene - Reel (9:16)
-Topic: Bitcoin ETF Flows: $50B In, What's Next?
+bitcoin-etf-flows scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as BitcoinETFFlows
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = BitcoinETFFlows()
-    scene.render()
+
+class BitcoinETFFlows(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

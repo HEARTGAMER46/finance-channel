@@ -1,11 +1,11 @@
 """
-Factor Investing Scene - Reel (9:16)
-Topic: Value vs Growth vs Momentum: 2024 Scorecard
+factor-investing scene wrapper.
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelDataPoint as FactorInvesting
+from scenes.templates.reel_templates import ReelDataPoint as _Base
 
-if __name__ == "__main__":
-    scene = FactorInvesting()
-    scene.render()
+
+class FactorInvesting(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass

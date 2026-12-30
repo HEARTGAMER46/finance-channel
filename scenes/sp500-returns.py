@@ -1,11 +1,11 @@
 """
-S&P 500 Returns Scene - Long Form (16:9)
-Topic: What $10K in S&P 500 Is Worth Today
+sp500-returns scene wrapper.
 """
 
 from manim import *
-from scenes.templates.sp500_returns import SP500Returns
+from scenes.templates.sp500_returns import SP500Returns as _Base
 
-if __name__ == "__main__":
-    scene = SP500Returns()
-    scene.render()
+
+class SP500Returns(_Base):
+    """Wrapper so Manim can discover this scene class in this module."""
+    pass
