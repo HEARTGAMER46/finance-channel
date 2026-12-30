@@ -38,7 +38,7 @@ class SP500Returns(FinanceScene):
 
         # ========== INTRO ==========
         self.show_intro(
-            "What \$10,000 in the S&P 500 Is Worth Today",
+            "What $10,000 in the S&P 500 Is Worth Today",
             "The power of compounding over 1, 5, 10, and 20 years"
         )
 
@@ -69,7 +69,7 @@ class SP500Returns(FinanceScene):
         self.play(FadeOut(current_chart), FadeOut(metrics))
 
         # ========== SECTION 2: $10K Growth ==========
-        SectionTitle("The \$10,000 Experiment", "How much would you have?").animate_in(self)
+        SectionTitle("The $10,000 Experiment", "How much would you have?").animate_in(self)
 
         # Bar chart comparison
         periods = ["Start", "1 Year", "5 Years", "10 Years", "20 Years"]

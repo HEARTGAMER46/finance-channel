@@ -136,7 +136,10 @@ jobs:
           fi
 
           echo "Rendering $SCENE_FILE with scene $SCENE_NAME"
-          PYTHONPATH=. manim -q h "$SCENE_FILE" "$SCENE_NAME"
+          # Manim outputs to media/videos by default; --media_dir outputs to media/videos
+          # Use -qh for high quality
+          PYTHONPATH=. manim -qh --media_dir media/videos "$SCENE_FILE" "$SCENE_NAME"
+          echo "Render complete"
 
       - name: Generate TTS narration
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
