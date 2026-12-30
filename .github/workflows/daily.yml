@@ -121,10 +121,16 @@ jobs:
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
           SCENE_NAME="${{ steps.scene.outputs.scene }}"
-          SCENE_FILE=$(grep -RlE "^[[:space:]]*class[[:space:]]+${SCENE_NAME}[[:space:]]*\(" scenes --include='*.py' | head -n 1)
+          TOPIC_SLUG="${{ steps.scene.outputs.topic_slug }}"
 
-          if [ -z "$SCENE_FILE" ]; then
-            echo "::error::Scene file not found for class $SCENE_NAME"
+          if [ -f "scenes/${TOPIC_SLUG}.py" ]; then
+            SCENE_FILE="scenes/${TOPIC_SLUG}.py"
+          else
+            SCENE_FILE=$(grep -Rl "$SCENE_NAME" scenes --include='*.py' | head -n 1)
+          fi
+
+          if [ -z "$SCENE_FILE" ] || [ ! -f "$SCENE_FILE" ]; then
+            echo "::error::Scene file not found for $SCENE_NAME / $TOPIC_SLUG"
             find scenes -type f
             exit 1
           fi
@@ -133,6 +139,7 @@ jobs:
           PYTHONPATH=. manim -q h "$SCENE_FILE" "$SCENE_NAME"
 
       - name: Generate TTS narration
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         id: tts
         run: |
           mkdir -p tts
@@ -149,6 +156,7 @@ jobs:
           echo "tts_file=tts/out.mp3" >> $GITHUB_OUTPUT
 
       - name: Merge TTS with rendered video
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
           VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
           if [ -z "$VIDEO_PATH" ]; then

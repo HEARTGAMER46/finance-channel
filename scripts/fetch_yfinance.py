@@ -3,12 +3,17 @@
 Fetch market data from Yahoo Finance (free, no API key needed)
 """
 
+import os
 import yfinance as yf
 import pandas as pd
 from pathlib import Path
 from tqdm import tqdm
 import argparse
 import time
+import ssl
+
+# Bypass SSL certificate verification for environments with broken cert stores
+ssl._create_default_https_context = ssl._create_unverified_context
 
 DATA_DIR = Path(__file__).parent.parent / "data"
 DATA_DIR.mkdir(exist_ok=True)

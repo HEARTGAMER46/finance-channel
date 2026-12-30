@@ -35,7 +35,7 @@ video_output/
 output/
 
 # Data files (generated, large)
-data/*.csv
+!data/*.csv
 data/*.json
 data/*.parquet
 
