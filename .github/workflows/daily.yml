@@ -161,10 +161,10 @@ jobs:
       - name: Merge TTS with rendered video
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
-          VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
+          VIDEO_PATH=$(find . -name "${{ steps.scene.outputs.scene }}.mp4" -not -path "*/partial_movie_files/*" | head -1)
           if [ -z "$VIDEO_PATH" ]; then
             echo "::error::Video file not found for ${{ steps.scene.outputs.scene }}"
-            find media/videos -type f
+            find . -name "*.mp4" -not -path "./.git/*" | head -20
             exit 1
           fi
           ffmpeg -y -i "$VIDEO_PATH" -i tts/out.mp3 -c:v copy -c:a aac -shortest "${VIDEO_PATH%.mp4}-audio.mp4"
@@ -173,10 +173,10 @@ jobs:
       - name: Upload to YouTube
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
-          VIDEO_PATH=$(find media/videos -name "${{ steps.scene.outputs.scene }}.mp4" | head -1)
+          VIDEO_PATH=$(find . -name "${{ steps.scene.outputs.scene }}.mp4" -not -path "*/partial_movie_files/*" | head -1)
           if [ -z "$VIDEO_PATH" ]; then
             echo "::error::Video file not found for ${{ steps.scene.outputs.scene }}"
-            find media/videos -type f
+            find . -name "*.mp4" -not -path "./.git/*" | head -20
             exit 1
           fi
           python upload.py --video "$VIDEO_PATH" --topic "${{ steps.scene.outputs.topic_slug }}" --privacy public
