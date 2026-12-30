@@ -270,6 +270,22 @@ jobs:
             -of default=noprint_wrappers=1 \
             "$VIDEO_PATH"
 
+      # STEP 3.5: GENERATE THUMBNAIL
+      - name: Generate Thumbnail
+        id: thumbnail
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+
+          TOPIC_SLUG="${{ steps.topic.outputs.topic_slug }}"
+          FORMAT="${{ steps.topic.outputs.format }}"
+
+          python scripts/generate_thumbnail.py --topic "$TOPIC_SLUG" --format "$FORMAT"
+
+          echo "thumbnail_path=content/thumbnails/${TOPIC_SLUG}.png" >> "$GITHUB_OUTPUT"
+
+          echo "Thumbnail generated: content/thumbnails/${TOPIC_SLUG}.png"
+
       # STEP 4: UPLOAD TO YOUTUBE
       - name: Upload to YouTube
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
@@ -277,6 +293,7 @@ jobs:
           set -e
 
           VIDEO_PATH="${{ steps.render.outputs.video_path }}"
+          THUMBNAIL_PATH="${{ steps.thumbnail.outputs.thumbnail_path }}"
 
           if [ ! -f "$VIDEO_PATH" ]; then
             echo "::error::Final video not found."
@@ -285,6 +302,7 @@ jobs:
 
           python upload.py \
             --video "$VIDEO_PATH" \
+            --thumbnail "$THUMBNAIL_PATH" \
             --topic "${{ steps.topic.outputs.topic_slug }}" \
             --privacy public
 

@@ -53,7 +53,7 @@ class ReelMarketSnapshot(ReelBase):
 
         # ========== HOOK (0-3s) ==========
         hook = Text("Market in 30 Seconds", font_size=56, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
-        hook.to_edge(UP, buff=1.0)
+        hook.to_edge(UP, buff=1.0).set_width(7.5)
         date_str = pd.Timestamp.now().strftime("%b %d, %Y")
         date_text = Text(date_str, font_size=32, color=FinanceColors.TEXT_SECONDARY)
         date_text.next_to(hook, DOWN, buff=0.2)
@@ -137,7 +137,7 @@ class ReelOneChart(ReelBase):
     def construct(self):
         # Hook
         hook = Text("One Chart That Matters", font_size=56, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
-        hook.to_edge(UP, buff=1.0)
+        hook.to_edge(UP, buff=1.0).set_width(7.5)
         subtitle = Text("The Yield Curve Inversion Signal", font_size=30, color=FinanceColors.TEXT_SECONDARY)
         subtitle.next_to(hook, DOWN, buff=0.2)
 
@@ -226,7 +226,7 @@ class ReelDataPoint(ReelBase):
     def construct(self):
         # Example: "The S&P 500 is up X% this year but only Y stocks driving it"
         hook = Text("1 Number You Need to Know", font_size=56, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
-        hook.to_edge(UP, buff=1.0)
+        hook.to_edge(UP, buff=1.0).set_width(7.5)
 
         self.play(Write(hook), run_time=0.5)
         self.wait(0.3)
@@ -273,7 +273,7 @@ class ReelMythBuster(ReelBase):
 
     def construct(self):
         myth = Text("MYTH: \"Timing the market works\"", font_size=42, color=FinanceColors.ACCENT_RED, weight=BOLD)
-        myth.to_edge(UP, buff=1.2).set_width(8)
+        myth.to_edge(UP, buff=1.2).set_width(7.5)
 
         self.play(Write(myth), run_time=0.8)
         self.wait(0.5)
@@ -291,7 +291,7 @@ class ReelMythBuster(ReelBase):
             total_return = (spy_close.iloc[-1] / spy_close.iloc[0] - 1) * 100
 
             truth = Text("REALITY: Missing 10 best days cuts returns in half", font_size=34, color=FinanceColors.ACCENT_GREEN, weight=BOLD)
-            truth.next_to(myth, DOWN, buff=0.8).set_width(8)
+            truth.next_to(myth, DOWN, buff=0.8).set_width(7.5)
 
             self.play(Write(truth), run_time=1)
 
@@ -336,7 +336,7 @@ class ReelSectorSpotlight(ReelBase):
 
     def construct(self):
         hook = Text("Sector Rotation Right Now", font_size=52, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
-        hook.to_edge(UP, buff=1.0)
+        hook.to_edge(UP, buff=1.0).set_width(7.5)
 
         self.play(Write(hook), run_time=0.5)
 
@@ -390,7 +390,7 @@ class ReelFedWatch(ReelBase):
 
     def construct(self):
         hook = Text("Fed Watch: What Markets Expect", font_size=48, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
-        hook.to_edge(UP, buff=1.0)
+        hook.to_edge(UP, buff=1.0).set_width(7.5)
 
         self.play(Write(hook), run_time=0.5)
 
@@ -567,9 +567,11 @@ class ReelUnemploymentClaims(ReelBase):
 def show_outro_reel(self, message: str, handle: str):
     """Reel-specific outro."""
     main = Text(message, font_size=36, color=FinanceColors.TEXT_PRIMARY, weight=BOLD, line_spacing=1.3)
-    main.set_width(8)
+    main.set_width(7.5)
     channel = Text("TheCapitalCollector", font_size=32, color=FinanceColors.ACCENT_BLUE, weight=BOLD)
+    channel.set_width(7.5)
     sub = Text("Follow for Daily Finance", font_size=26, color=FinanceColors.TEXT_SECONDARY)
+    sub.set_width(7.5)
 
     VGroup(main, channel, sub).arrange(DOWN, buff=0.3).center()
 

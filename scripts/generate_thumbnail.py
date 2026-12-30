@@ -8,6 +8,7 @@ import os
 import sys
 import textwrap
 import argparse
+import yaml
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -46,6 +47,45 @@ FORMATS = {
 
 THUMB_DIR = Path(__file__).parent.parent / "content" / "thumbnails"
 THUMB_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def load_topics():
+    """Load topics from topics.yaml (primary) and topics.csv (fallback)."""
+    topics = []
+
+    # Try topics.yaml first (has 22 categories)
+    topics_yaml = Path(__file__).parent.parent / "content" / "topics.yaml"
+    if topics_yaml.exists():
+        with open(topics_yaml, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+            for cat in data.get("categories", []):
+                # Map template to format
+                template = cat.get("template", "data_point")
+                fmt = "reel" if template in ["data_point", "myth_buster", "fed_watch", "unemployment_claims", "sector_spotlight"] else "long"
+                topics.append({
+                    "slug": cat["id"],
+                    "title": cat["name"],
+                    "category": "macro",  # default, could be enhanced
+                    "format": fmt,
+                })
+
+    # Fallback to topics.csv for additional entries
+    topics_csv = Path(__file__).parent.parent / "content" / "topics.csv"
+    if topics_csv.exists():
+        import csv
+        with open(topics_csv, "r", encoding="utf-8") as f:
+            reader = csv.DictReader(f)
+            for row in reader:
+                # Avoid duplicates
+                if not any(t["slug"] == row["slug"] for t in topics):
+                    topics.append({
+                        "slug": row["slug"],
+                        "title": row["title"],
+                        "category": row.get("category", "macro"),
+                        "format": row.get("format", "long"),
+                    })
+
+    return topics
 
 
 def get_font(size, bold=False):
@@ -171,7 +211,7 @@ def create_thumbnail(slug, title, category="macro", fmt="long", data_point=None,
 
     # Channel branding (bottom-right)
     brand_font = get_font(24, bold=True)
-    brand_text = "FINANCE DAILY"
+    brand_text = "THECAPITALCOLLECTOR"
     bbox = draw.textbbox((0, 0), brand_text, font=brand_font)
     bw = bbox[2] - bbox[0] + 20
     bh = bbox[3] - bbox[1] + 12
@@ -192,7 +232,7 @@ def create_thumbnail(slug, title, category="macro", fmt="long", data_point=None,
     # Save
     output_path = THUMB_DIR / f"{slug}.png"
     img.save(output_path, "PNG", quality=95)
-    print(f"✅ Thumbnail saved: {output_path} ({fmt})")
+    print(f"[OK] Thumbnail saved: {output_path} ({fmt})")
     return output_path
 
 
@@ -204,33 +244,25 @@ def main():
     parser.add_argument("--output", help="Output path (optional)")
     args = parser.parse_args()
 
-    import csv
+    topics = load_topics()
 
-    topics_csv = Path(__file__).parent.parent / "content" / "topics.csv"
-    if not topics_csv.exists():
-        print(f"❌ topics.csv not found at {topics_csv}")
+    if not topics:
+        print("[ERROR] No topics found in topics.yaml or topics.csv")
         sys.exit(1)
 
     if args.topic:
         # Single topic
-        with open(topics_csv, "r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                if row["slug"] == args.topic:
-                    create_thumbnail(row["slug"], row["title"], row.get("category", "macro"), args.format)
-                    return
-        print(f"❌ Topic '{args.topic}' not found")
+        for topic in topics:
+            if topic["slug"] == args.topic:
+                fmt = args.format if args.format != "long" else topic["format"]
+                create_thumbnail(topic["slug"], topic["title"], topic["category"], fmt)
+                return
+        print(f"[ERROR] Topic '{args.topic}' not found")
         sys.exit(1)
     else:
         # Batch generate all
-        with open(topics_csv, "r", encoding="utf-8") as f:
-            reader = csv.DictReader(f)
-            for row in reader:
-                slug = row["slug"]
-                title = row["title"]
-                category = row.get("category", "macro")
-                topic_format = row.get("format", "long")
-                create_thumbnail(slug, title, category, topic_format)
+        for topic in topics:
+            create_thumbnail(topic["slug"], topic["title"], topic["category"], topic["format"])
 
 
 if __name__ == "__main__":
