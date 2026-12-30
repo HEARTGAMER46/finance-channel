@@ -79,10 +79,20 @@ def main():
         "scopes": credentials.scopes,
     }
 
-    # Save to .env for local testing
+    # Save to .env for local testing (replace any existing token line)
     env_path = Path(__file__).parent.parent / ".env"
-    with open(env_path, "a") as f:
-        f.write(f"\nYT_REFRESH_TOKEN={credentials.refresh_token}\n")
+    lines = env_path.read_text().splitlines() if env_path.exists() else []
+    out, seen = [], False
+    for line in lines:
+        if line.startswith("YT_REFRESH_TOKEN="):
+            if not seen:
+                out.append(f"YT_REFRESH_TOKEN={credentials.refresh_token}")
+                seen = True
+            continue
+        out.append(line)
+    if not seen:
+        out.append(f"YT_REFRESH_TOKEN={credentials.refresh_token}")
+    env_path.write_text("\n".join(out) + "\n")
 
     print()
     print("=" * 60)
