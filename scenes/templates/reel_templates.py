@@ -79,9 +79,9 @@ class ReelMarketSnapshot(ReelBase):
         self.play(LaggedStart(*[FadeIn(c, shift=UP*0.5) for c in cards], lag_ratio=0.3), run_time=1.5)
         self.wait(1)
 
-        # Animate numbers
+        # Animate numbers (content is card[1]; change text is content[2])
         for card in cards:
-            self.play(pulse_mob(self, card[2], 1.1, 0.3), run_time=0.3)
+            pulse_mob(self, card[1][2], 1.1, 0.3)
 
         self.wait(1)
         self.play(FadeOut(cards), FadeOut(hook), FadeOut(date_text))
@@ -578,7 +578,16 @@ def show_outro_reel(self, message: str, handle: str):
     self.play(FadeIn(sub, shift=UP*0.3), run_time=0.3)
     self.wait(2)
 
+def show_no_data_reel(self, what: str):
+    """Fallback when data is missing."""
+    msg = Text(f"No data for {what}.\nRun fetch script first.", font_size=32, color=FinanceColors.ACCENT_RED, line_spacing=1.3)
+    msg.set_width(7.5)
+    self.play(Write(msg))
+    self.wait(2)
+
+
 # Monkey-patch
+ReelBase.show_no_data = show_no_data_reel
 ReelBase.show_outro_reel = show_outro_reel
 ReelMarketSnapshot.show_outro_reel = show_outro_reel
 ReelOneChart.show_outro_reel = show_outro_reel
