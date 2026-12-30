@@ -568,7 +568,7 @@ def show_outro_reel(self, message: str, handle: str):
     """Reel-specific outro."""
     main = Text(message, font_size=36, color=FinanceColors.TEXT_PRIMARY, weight=BOLD, line_spacing=1.3)
     main.set_width(8)
-    channel = Text(handle, font_size=32, color=FinanceColors.ACCENT_BLUE, weight=BOLD)
+    channel = Text("TheCapitalCollector", font_size=32, color=FinanceColors.ACCENT_BLUE, weight=BOLD)
     sub = Text("Follow for Daily Finance", font_size=26, color=FinanceColors.TEXT_SECONDARY)
 
     VGroup(main, channel, sub).arrange(DOWN, buff=0.3).center()
