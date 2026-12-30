@@ -196,25 +196,31 @@ jobs:
           SCRIPT_FILE="${{ steps.topic.outputs.script }}"
 
           if [ -f "$SCRIPT_FILE" ]; then
-            TEXT=$(cat "$SCRIPT_FILE")
             echo "Using generated script: $SCRIPT_FILE"
           else
             SCENE_NAME="${{ steps.topic.outputs.scene }}"
             case "$SCENE_NAME" in
               SP500Returns)
-                TEXT="S and P 500 returns today. Watch the full video for details."
+                echo "S and P 500 returns today. Watch the full video for details." > "$SCRIPT_FILE"
                 ;;
               unemployment-claims)
-                TEXT="Weekly unemployment claims move markets. See the latest numbers."
+                echo "Weekly unemployment claims move markets. See the latest numbers." > "$SCRIPT_FILE"
                 ;;
               *)
-                TEXT="Market update for today. Full details in the video."
+                echo "Market update for today. Full details in the video." > "$SCRIPT_FILE"
                 ;;
             esac
             echo "Using fallback script for $SCENE_NAME"
           fi
 
-          python -c "from gtts import gTTS; gTTS(text='$TEXT', lang='en', slow=False).save('tts/out.mp3')"
+          TEXT=$(cat "$SCRIPT_FILE")
+
+          python - "$SCRIPT_FILE" <<'PYEOF'
+          import sys
+          from gtts import gTTS
+          text = open(sys.argv[1], encoding="utf-8").read().strip()
+          gTTS(text=text, lang="en", slow=False).save("tts/out.mp3")
+          PYEOF
 
           test -s tts/out.mp3
 

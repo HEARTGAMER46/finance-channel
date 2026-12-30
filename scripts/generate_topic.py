@@ -230,7 +230,7 @@ def main():
 
     # Also save script for TTS
     script_file = Path(__file__).parent.parent / "content" / f"script_{topic_slug}.txt"
-    script_file.write_text(script)
+    script_file.write_text(script, encoding="utf-8")
 
     print(f"Selected: {category['name']} ({topic_slug})")
     print(f"Scene: {scene_class}")
