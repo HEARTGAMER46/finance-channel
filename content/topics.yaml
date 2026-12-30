@@ -4,107 +4,107 @@
 categories:
   - id: stock_market_analysis
     name: "Stock Market Analysis & Investing"
-    data_sources: ["sp500", "nasdaq100", "vix", "dow_jones"]
+    data_sources: ["yfinance:sp500", "yfinance:nasdaq", "yfinance:vix", "yfinance:dow_jones"]
     template: "market_snapshot"
 
   - id: personal_finance
     name: "Personal Finance & Money Management"
-    data_sources: ["fred:DGS10", "fred:DGS2", "fred:UNRATE"]
+    data_sources: ["yfinance:sp500", "fred:unemployment_rate", "fred:fed_funds_rate"]
     template: "one_chart"
 
   - id: crypto_bitcoin
     name: "Cryptocurrency & Bitcoin Insights"
-    data_sources: ["yfinance:BTC-USD", "yfinance:ETH-USD"]
+    data_sources: ["yfinance:bitcoin", "yfinance:gold"]
     template: "data_point"
 
   - id: banking_economy
     name: "Banking, Economy & Financial News"
-    data_sources: ["fred:FEDFUNDS", "fred:T10Y2Y", "fred:ICSA"]
+    data_sources: ["fred:fed_funds_rate", "fred:initial_claims"]
     template: "fed_watch"
 
   - id: wealth_building
     name: "Wealth Building & Passive Income"
-    data_sources: ["yfinance:SPY", "yfinance:VTI", "fred:DGS10"]
+    data_sources: ["yfinance:sp500", "yfinance:dow_jones", "fred:unemployment_rate"]
     template: "myth_buster"
 
   - id: financial_education
     name: "Financial Education & Investment Strategies"
-    data_sources: ["yfinance:SPY", "fred:DGS10"]
+    data_sources: ["yfinance:sp500", "fred:fed_funds_rate"]
     template: "data_point"
 
   - id: budgeting_paycheck
     name: "Budgeting & Paycheck Systems"
-    data_sources: ["fred:MEHOINUSA672N"]
+    data_sources: ["yfinance:sp500", "fred:unemployment_rate"]
     template: "one_chart"
 
   - id: saving_emergency
     name: "Saving & Emergency Funds"
-    data_sources: ["fred:PCE", "fred:PCEPI"]
+    data_sources: ["fred:pce_price_index", "fred:unemployment_rate"]
     template: "data_point"
 
   - id: credit_cards_debt
     name: "Credit Cards & Debt Payoff"
-    data_sources: ["fred:CCSA", "fred:DRCCLACBS"]
+    data_sources: ["fred:initial_claims", "fred:unemployment_rate"]
     template: "myth_buster"
 
   - id: credit_scores
     name: "Credit Scores"
-    data_sources: ["fred:FICO", "fred:DRCCLACBS"]
+    data_sources: ["fred:unemployment_rate"]
     template: "data_point"
 
   - id: investing_basics
     name: "Investing Basics"
-    data_sources: ["yfinance:SPY", "yfinance:VTI", "yfinance:BND"]
+    data_sources: ["yfinance:sp500", "yfinance:nasdaq", "yfinance:dow_jones"]
     template: "myth_buster"
 
   - id: retirement
     name: "Retirement"
-    data_sources: ["fred:LNS14000000", "yfinance:VTI"]
+    data_sources: ["fred:unemployment_rate", "yfinance:sp500"]
     template: "one_chart"
 
   - id: us_taxes
     name: "US Taxes"
-    data_sources: ["fred:FYFSD", "fred:FYFR"]
+    data_sources: ["fred:unemployment_rate", "yfinance:sp500"]
     template: "data_point"
 
   - id: side_hustles
     name: "Side Hustles & Extra Income"
-    data_sources: ["fred:LNS12000000", "fred:LNS13000000"]
+    data_sources: ["fred:unemployment_rate"]
     template: "data_point"
 
   - id: banking_fees
     name: "Banking, Fees & Accounts"
-    data_sources: ["fred:DRCLACBS", "fred:DRCCLACBS"]
+    data_sources: ["fred:unemployment_rate", "fred:initial_claims"]
     template: "myth_buster"
 
   - id: renting_homes
     name: "Renting, Homes & Mortgages"
-    data_sources: ["fred:MSPUS", "fred:MORTGAGE30US"]
+    data_sources: ["fred:unemployment_rate", "fred:fed_funds_rate"]
     template: "one_chart"
 
   - id: cars_insurance
     name: "Cars & Insurance"
-    data_sources: ["fred:CUSR0000SETA", "fred:CUSR0000SETC"]
+    data_sources: ["yfinance:sp500"]
     template: "data_point"
 
   - id: shopping_psychology
     name: "Shopping Psychology & Scams"
-    data_sources: ["fred:RSAFS", "fred:PCE"]
+    data_sources: ["fred:pce_price_index", "yfinance:sp500"]
     template: "myth_buster"
 
   - id: couples_family
     name: "Couples, Family & Kids' Money"
-    data_sources: ["fred:MEHOINUSA672N", "fred:LNS14000000"]
+    data_sources: ["fred:unemployment_rate", "yfinance:sp500"]
     template: "data_point"
 
   - id: student_loans
     name: "Student Loans & College Costs"
-    data_sources: ["fred:SLOAS", "fred:MEHOINUSA672N"]
+    data_sources: ["fred:unemployment_rate"]
     template: "one_chart"
 
   - id: sector_rotation
     name: "Sector Rotation"
-    data_sources: ["yfinance:XLC", "yfinance:XLY", "yfinance:XLP", "yfinance:XLE", "yfinance:XLF", "yfinance:XLV", "yfinance:XLI", "yfinance:XLB", "yfinance:XLRE", "yfinance:XLK", "yfinance:XLU"]
+    data_sources: ["yfinance:communication", "yfinance:consumer_disc", "yfinance:consumer_staples", "yfinance:energy", "yfinance:financials", "yfinance:healthcare", "yfinance:industrials", "yfinance:materials", "yfinance:real_estate", "yfinance:technology", "yfinance:utilities"]
     template: "sector_spotlight"
 
 # Template mapping to reel_templates.py classes
