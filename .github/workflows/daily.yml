@@ -12,13 +12,15 @@ on:
   workflow_dispatch:
     inputs:
       scene:
-        description: 'Scene name'
-        required: true
+        description: 'Scene name (leave blank to auto-generate)'
+        required: false
         type: string
+        default: ''
       topic_slug:
-        description: 'Topic slug'
-        required: true
+        description: 'Topic slug (leave blank to auto-generate)'
+        required: false
         type: string
+        default: ''
       format:
         description: 'reel or long'
         required: true
@@ -26,7 +28,7 @@ on:
         options:
           - reel
           - long
-        default: 'long'
+        default: 'reel'
 
 env:
   PYTHON_VERSION: '3.11'
