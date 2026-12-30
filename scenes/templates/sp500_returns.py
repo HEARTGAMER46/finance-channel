@@ -49,7 +49,7 @@ class SP500Returns(FinanceScene):
         spy.tail(252),
     color=FinanceColors.CHART_BLUE,
     stroke_width=2.5,
-    animate=False,
+    animate=True,
     run_time=2,
         )
         current_chart.shift(UP * 0.5)
