@@ -180,23 +180,38 @@ class FinanceLineChart(VGroup):
         if animate:
             self.play_animation(run_time)
 
-    def play_animation(self, run_time: float = 3):
-        """Animate line drawing and tracker movement."""
-        self.play(Create(self.line), run_time=run_time, rate_func=linear)
-        self.play(
-            MoveAlongPath(self.tracker_dot, self.line),
-            run_time=run_time,
-            rate_func=linear,
+    def animate_in(self, scene: Scene, run_time: float = 3):
+        """Animate the chart using its parent Scene."""
+
+        scene.add(
+            self.axes,
+            self.dots,
+            self.tracker_dot,
+            self.tracker_label
         )
-        # Update label during animation
+
+        self.tracker_label.set_value(self._initial_y)
+
         def update_label(mob):
             point = self.tracker_dot.get_center()
-            x, y = self.axes.p2c(point)
+            _, y = self.axes.p2c(point)
             mob.set_value(y)
             mob.next_to(self.tracker_dot, UP, buff=0.1)
 
         self.tracker_label.add_updater(update_label)
-        self.wait(0.5)
+
+        scene.play(
+            Create(self.line),
+            run_time=run_time,
+            rate_func=linear
+        )
+
+        scene.play(
+            MoveAlongPath(self.tracker_dot, self.line),
+            run_time=run_time,
+            rate_func=linear
+        )
+
         self.tracker_label.remove_updater(update_label)
 
 
