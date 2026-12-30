@@ -46,7 +46,7 @@ class SP500Returns(FinanceScene):
         SectionTitle("Where We Are Now", "S&P 500 Level").animate_in(self)
 
         current_chart = FinanceLineChart(
-    spy.tail(252),
+        spy.tail(252),
     color=FinanceColors.CHART_BLUE,
     stroke_width=2.5,
     animate=False,
