@@ -80,11 +80,10 @@ class SP500Returns(FinanceScene):
             categories=periods,
             values=values,
             colors=[FinanceColors.CHART_BLUE] + [FinanceColors.CHART_GREEN] * 4,
-            animate=True,
-            run_time=2,
         )
         bar_chart.shift(UP * 0.3)
         self.add(bar_chart)
+        bar_chart.animate_in(self)
 
         # Value labels
         labels = VGroup()
@@ -115,11 +114,10 @@ class SP500Returns(FinanceScene):
                 categories=[f"{b:.1f}%" for b in hist_data[1][:-1]],
                 values=hist_data[0].tolist(),
                 colors=[FinanceColors.CHART_GREEN if b > 0 else FinanceColors.CHART_RED for b in hist_data[1][:-1]],
-                animate=True,
-                run_time=1.5,
             )
             dist_chart.scale(0.7)
             self.add(dist_chart)
+            dist_chart.animate_in(self, run_time=1.5)
 
             stats = VGroup(
                 LowerThird("Best 10-Year", "Annualized", f"{best:.1f}%", FinanceColors.ACCENT_GREEN),

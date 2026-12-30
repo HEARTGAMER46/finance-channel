@@ -225,8 +225,6 @@ class FinanceBarChart(VGroup):
         colors: list = None,
         bar_width: float = 0.6,
         show_values: bool = True,
-        animate: bool = True,
-        run_time: float = 2,
         **kwargs
     ):
         super().__init__(**kwargs)
@@ -277,11 +275,12 @@ class FinanceBarChart(VGroup):
 
         self.add(self.axes, self.bars, self.cat_labels)
 
-        if animate:
-            self.play(
-                LaggedStart(*[GrowFromEdge(bar, DOWN) for bar in self.bars], lag_ratio=0.1),
-                run_time=run_time,
-            )
+    def animate_in(self, scene: Scene, run_time: float = 2):
+        """Animate the bar chart using its parent Scene."""
+        scene.play(
+            LaggedStart(*[GrowFromEdge(bar, DOWN) for bar in self.bars], lag_ratio=0.1),
+            run_time=run_time,
+        )
 
 
 class FinanceTable(VGroup):
