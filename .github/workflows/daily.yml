@@ -145,7 +145,6 @@ jobs:
           echo "Scene file: $SCENE_FILE"
 
           PYTHONPATH=. manim -qh \
-            --format=mp4 \
             --media_dir media \
             "$SCENE_FILE" \
             "$SCENE_NAME"
