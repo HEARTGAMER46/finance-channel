@@ -118,56 +118,58 @@ jobs:
             echo "format=$(cat .next_format)" >> "$GITHUB_OUTPUT"
           fi
 
-      # STEP 1: RENDER VIDEO
-      - name: Render Video
-        id: render
-        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
-        run: |
-          set -euo pipefail
+     # STEP 1: RENDER VIDEO
+- name: Render Video
+  id: render
+  if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
+  run: |
+    set -euo pipefail
 
-          SCENE_NAME="${{ steps.scene.outputs.scene }}"
-          TOPIC_SLUG="${{ steps.scene.outputs.topic_slug }}"
+    SCENE_NAME="${{ steps.scene.outputs.scene }}"
+    TOPIC_SLUG="${{ steps.scene.outputs.topic_slug }}"
 
-          if [ -f "scenes/${TOPIC_SLUG}.py" ]; then
-            SCENE_FILE="scenes/${TOPIC_SLUG}.py"
-          else
-            SCENE_FILE=$(grep -Rl -F "class ${SCENE_NAME}" \
-              scenes --include='*.py' | head -n 1 || true)
-          fi
+    if [ -f "scenes/${TOPIC_SLUG}.py" ]; then
+      SCENE_FILE="scenes/${TOPIC_SLUG}.py"
+    else
+      SCENE_FILE=$(grep -Rl -E \
+        "^[[:space:]]*class[[:space:]]+${SCENE_NAME}[[:space:]]*[\(:]" \
+        scenes --include='*.py' | head -n 1 || true)
+    fi
 
-          if [ -z "$SCENE_FILE" ] || [ ! -f "$SCENE_FILE" ]; then
-            echo "::error::Scene file not found: $SCENE_NAME"
-            find scenes -type f
-            exit 1
-          fi
+    if [ -z "$SCENE_FILE" ] || [ ! -f "$SCENE_FILE" ]; then
+      echo "::error::Scene file not found: $SCENE_NAME"
+      find scenes -type f
+      exit 1
+    fi
 
-          echo "Rendering scene: $SCENE_NAME"
-          echo "Scene file: $SCENE_FILE"
+    echo "Rendering scene: $SCENE_NAME"
+    echo "Scene file: $SCENE_FILE"
 
-          PYTHONPATH=. manim -qh \
-            --media_dir media/videos \
-            "$SCENE_FILE" \
-            "$SCENE_NAME"
+    PYTHONPATH=. manim -qh \
+      --media_dir media \
+      "$SCENE_FILE" \
+      "$SCENE_NAME"
 
-          echo "Searching for rendered video..."
+    echo "Searching for rendered video..."
 
-          VIDEO_PATH=$(find media/videos -type f \
-            -iname "${SCENE_NAME}.mp4" \
-            -not -path "*/partial_movie_files/*" | head -n 1)
+    VIDEO_PATH=$(find media/videos -type f \
+      -name "${SCENE_NAME}.mp4" \
+      -not -path "*/partial_movie_files/*" \
+      -print -quit)
 
-          if [ -z "$VIDEO_PATH" ]; then
-            echo "::error::Manim did not generate the expected video."
-            find media -type f -iname "*.mp4"
-            exit 1
-          fi
+    if [ -z "$VIDEO_PATH" ]; then
+      echo "::error::Manim did not generate the expected video."
+      find media -type f -iname "*.mp4" || true
+      exit 1
+    fi
 
-          mkdir -p output
+    mkdir -p output
 
-          cp "$VIDEO_PATH" "output/${SCENE_NAME}.mp4"
+    cp "$VIDEO_PATH" "output/${SCENE_NAME}.mp4"
 
-          echo "video_path=output/${SCENE_NAME}.mp4" >> "$GITHUB_OUTPUT"
+    echo "video_path=output/${SCENE_NAME}.mp4" >> "$GITHUB_OUTPUT"
 
-          echo "Render successful: output/${SCENE_NAME}.mp4"
+    echo "Render successful: output/${SCENE_NAME}.mp4"
 
       # STEP 2: GENERATE NARRATION
       - name: Generate TTS Narration
