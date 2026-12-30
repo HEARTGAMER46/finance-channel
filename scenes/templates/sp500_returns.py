@@ -43,7 +43,9 @@ class SP500Returns(FinanceScene):
         )
 
         # ========== SECTION 1: Current Level ==========
-        SectionTitle("Where We Are Now", "S&P 500 Level").animate_in(self)
+        title1 = SectionTitle("Where We Are Now", "S&P 500 Level")
+        title1.to_edge(UP, buff=0.4)
+        title1.animate_in(self)
 
         current_chart = FinanceLineChart(
     spy.tail(252),
@@ -52,7 +54,7 @@ class SP500Returns(FinanceScene):
     animate=False,
     run_time=2,
         )
-        current_chart.shift(UP * 0.5)
+        current_chart.shift(DOWN * 0.2)
         self.add(current_chart)
 
         # Key metrics
@@ -66,10 +68,12 @@ class SP500Returns(FinanceScene):
             m.animate_in(self, "bottom", 0.3)
 
         self.wait(2)
-        self.play(FadeOut(current_chart), FadeOut(metrics))
+        self.play(FadeOut(title1), FadeOut(current_chart), FadeOut(metrics))
 
         # ========== SECTION 2: $10K Growth ==========
-        SectionTitle("The $10,000 Experiment", "How much would you have?").animate_in(self)
+        title2 = SectionTitle("The $10,000 Experiment", "How much would you have?")
+        title2.to_edge(UP, buff=0.4)
+        title2.animate_in(self)
 
         # Bar chart comparison
         periods = ["Start", "1 Year", "5 Years", "10 Years", "20 Years"]
@@ -80,24 +84,28 @@ class SP500Returns(FinanceScene):
             categories=periods,
             values=values,
             colors=[FinanceColors.CHART_BLUE] + [FinanceColors.CHART_GREEN] * 4,
+            show_values=False,
         )
-        bar_chart.shift(UP * 0.3)
+        bar_chart.scale_to_fit_height(4.8)
+        bar_chart.to_edge(DOWN, buff=0.5)
         self.add(bar_chart)
         bar_chart.animate_in(self)
 
         # Value labels
         labels = VGroup()
         for i, (period, val) in enumerate(zip(periods, values)):
-            label = Text(f"${val:,.0f}", font_size=24, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
-            label.next_to(bar_chart.bars[i], UP, buff=0.2)
+            label = Text(f"${val:,.0f}", font_size=22, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
+            label.next_to(bar_chart.bars[i], UP, buff=0.15)
             labels.add(label)
-        self.add(labels)
+        self.play(FadeIn(labels, shift=UP * 0.1), run_time=0.5)
 
         self.wait(2)
-        self.play(FadeOut(bar_chart), FadeOut(labels))
+        self.play(FadeOut(title2), FadeOut(bar_chart), FadeOut(labels))
 
         # ========== SECTION 3: Rolling Returns ==========
-        SectionTitle("Rolling Returns Matter", "Best & worst 10-year periods").animate_in(self)
+        title3 = SectionTitle("Rolling Returns Matter", "Best & worst 10-year periods")
+        title3.to_edge(UP, buff=0.4)
+        title3.animate_in(self)
 
         # Calculate rolling 10-year returns
         spy["rolling_10y"] = spy["close"].pct_change(2520)
@@ -129,7 +137,9 @@ class SP500Returns(FinanceScene):
                 s.animate_in(self, "bottom", 0.2)
 
             self.wait(2)
-            self.play(FadeOut(dist_chart), FadeOut(stats))
+            self.play(FadeOut(title3), FadeOut(dist_chart), FadeOut(stats))
+        else:
+            self.play(FadeOut(title3))
 
         # ========== OUTRO ==========
         self.show_outro(
