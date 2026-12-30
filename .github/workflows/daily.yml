@@ -1,14 +1,14 @@
+
 name: Daily Finance Video Render & Upload
 
 on:
   schedule:
-    # Weekday reels (Mon-Fri) at 6 AM, 9 AM, 12 PM, 3 PM EST (UTC-5)
-    - cron: '0 11 * * 1-5' # 6 AM EST (Reel)
-    - cron: '0 14 * * 1-5' # 9 AM EST (Reel)
-    - cron: '0 17 * * 1-5' # 12 PM EST (Reel)
-    - cron: '0 20 * * 1-5' # 3 PM EST (Reel)
-    # Saturday long-form at 9 AM EST
-    - cron: '0 14 * * 6'   # 9 AM EST Saturday (Long)
+    - cron: '0 11 * * 1-5'
+    - cron: '0 14 * * 1-5'
+    - cron: '0 17 * * 1-5'
+    - cron: '0 20 * * 1-5'
+    - cron: '0 14 * * 6'
+
   workflow_dispatch:
     inputs:
       scene:
@@ -21,7 +21,7 @@ on:
         type: string
       format:
         description: 'reel or long'
-        required: false
+        required: true
         type: choice
         options:
           - reel
@@ -29,30 +29,40 @@ on:
         default: 'long'
 
 env:
-  MANIM_QUALITY: 'high'
   PYTHON_VERSION: '3.11'
 
 jobs:
   render-and-upload:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ env.PYTHON_VERSION }}
-          cache: 'pip'
+          cache: pip
 
-      - name: Install System Deps
+      - name: Install System Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libcairo2-dev libpango1.0-dev libgif-dev ffmpeg texlive-latex-base texlive-latex-extra texlive-fonts-recommended
+          sudo apt-get install -y \
+            libcairo2-dev \
+            libpango1.0-dev \
+            libgif-dev \
+            ffmpeg \
+            texlive-latex-base \
+            texlive-latex-extra \
+            texlive-fonts-recommended
 
-      - name: Install Python Deps
+      - name: Install Python Dependencies
         run: |
-          pip install --upgrade pip
+          python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Fetch latest data
+      - name: Fetch Latest Data
         run: |
           python scripts/fetch_fred.py --all
           python scripts/fetch_yfinance.py --all
@@ -60,144 +70,224 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           ALPHA_VANTAGE_KEY: ${{ secrets.ALPHA_VANTAGE_KEY }}
 
-      - name: Determine format and schedule
+      - name: Determine Format and Schedule
         id: schedule
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "skip=false" >> $GITHUB_OUTPUT
-            echo "format=${{ github.event.inputs.format }}" >> $GITHUB_OUTPUT
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "format=${{ github.event.inputs.format }}" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
-          # GitHub Actions runs in UTC. Our cron schedule:
-          # Mon-Fri: 11:00, 14:00, 17:00, 20:00 UTC = 6 AM, 9 AM, 12 PM, 3 PM EST
-          # Sat: 14:00 UTC = 9 AM EST
           DAY=$(date -u +%u)
           HOUR=$(date -u +%H)
 
-          if [ "$DAY" = "7" ]; then
-            # Sunday - skip entirely
-            echo "format=long" >> $GITHUB_OUTPUT
-            echo "skip=true" >> $GITHUB_OUTPUT
-            exit 0
-          fi
+          if [ "$DAY" = "6" ] && [ "$HOUR" = "14" ]; then
+            echo "format=long" >> "$GITHUB_OUTPUT"
+            echo "skip=false" >> "$GITHUB_OUTPUT"
 
-          if [ "$DAY" = "6" ]; then
-            # Saturday - long form at 14:00 UTC (9 AM EST)
-            if [ "$HOUR" = "14" ]; then
-              echo "format=long" >> $GITHUB_OUTPUT
-              echo "skip=false" >> $GITHUB_OUTPUT
+          elif [ "$DAY" -ge "1" ] && [ "$DAY" -le "5" ]; then
+
+            if [ "$HOUR" = "11" ] || \
+               [ "$HOUR" = "14" ] || \
+               [ "$HOUR" = "17" ] || \
+               [ "$HOUR" = "20" ]; then
+
+              echo "format=reel" >> "$GITHUB_OUTPUT"
+              echo "skip=false" >> "$GITHUB_OUTPUT"
             else
-              echo "format=reel" >> $GITHUB_OUTPUT
-              echo "skip=true" >> $GITHUB_OUTPUT
+              echo "skip=true" >> "$GITHUB_OUTPUT"
             fi
           else
-            # Mon-Fri - reels at 11, 14, 17, 20 UTC
-            if [ "$HOUR" = "11" ] || [ "$HOUR" = "14" ] || [ "$HOUR" = "17" ] || [ "$HOUR" = "20" ]; then
-              echo "format=reel" >> $GITHUB_OUTPUT
-              echo "skip=false" >> $GITHUB_OUTPUT
-            else
-              echo "format=reel" >> $GITHUB_OUTPUT
-              echo "skip=true" >> $GITHUB_OUTPUT
-            fi
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Determine scene to render
+      - name: Determine Scene
         id: scene
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
-          if [ -n "${{ github.event.inputs.scene }}" ]; then
-            echo "scene=${{ github.event.inputs.scene }}" >> $GITHUB_OUTPUT
-            echo "topic_slug=${{ github.event.inputs.topic_slug }}" >> $GITHUB_OUTPUT
-            echo "format=${{ github.event.inputs.format }}" >> $GITHUB_OUTPUT
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "scene=${{ github.event.inputs.scene }}" >> "$GITHUB_OUTPUT"
+            echo "topic_slug=${{ github.event.inputs.topic_slug }}" >> "$GITHUB_OUTPUT"
+            echo "format=${{ github.event.inputs.format }}" >> "$GITHUB_OUTPUT"
           else
-            python scripts/pick_next_topic.py --format $([ "$(date -u +%u)" -eq 6 ] && echo "long" || echo "reel")
-            echo "scene=$(cat .next_scene)" >> $GITHUB_OUTPUT
-            echo "topic_slug=$(cat .next_topic)" >> $GITHUB_OUTPUT
-            echo "format=$(cat .next_format)" >> $GITHUB_OUTPUT
+            python scripts/pick_next_topic.py --format "${{ steps.schedule.outputs.format }}"
+
+            echo "scene=$(cat .next_scene)" >> "$GITHUB_OUTPUT"
+            echo "topic_slug=$(cat .next_topic)" >> "$GITHUB_OUTPUT"
+            echo "format=$(cat .next_format)" >> "$GITHUB_OUTPUT"
           fi
 
+      # STEP 1: RENDER VIDEO
       - name: Render Video
+        id: render
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
+          set -euo pipefail
+
           SCENE_NAME="${{ steps.scene.outputs.scene }}"
           TOPIC_SLUG="${{ steps.scene.outputs.topic_slug }}"
 
           if [ -f "scenes/${TOPIC_SLUG}.py" ]; then
             SCENE_FILE="scenes/${TOPIC_SLUG}.py"
           else
-            SCENE_FILE=$(grep -Rl "$SCENE_NAME" scenes --include='*.py' | head -n 1)
+            SCENE_FILE=$(grep -Rl -F "class ${SCENE_NAME}" \
+              scenes --include='*.py' | head -n 1 || true)
           fi
 
           if [ -z "$SCENE_FILE" ] || [ ! -f "$SCENE_FILE" ]; then
-            echo "::error::Scene file not found for $SCENE_NAME / $TOPIC_SLUG"
+            echo "::error::Scene file not found: $SCENE_NAME"
             find scenes -type f
             exit 1
           fi
 
-          echo "Rendering $SCENE_FILE with scene $SCENE_NAME"
-          # Manim outputs to media/videos by default; --media_dir outputs to media/videos
-          # Use -qh for high quality
-          PYTHONPATH=. manim -qh --media_dir media/videos "$SCENE_FILE" "$SCENE_NAME"
-          echo "Render complete"
+          echo "Rendering scene: $SCENE_NAME"
+          echo "Scene file: $SCENE_FILE"
 
-      - name: Generate TTS narration
-        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
-        id: tts
-        run: |
-          mkdir -p tts
-          SCENE_NAME="${{ steps.scene.outputs.scene }}"
-          case "$SCENE_NAME" in
-            SP500Returns)
-              TEXT="SP 500 returns today. Watch the full video for details." ;;
-            unemployment-claims)
-              TEXT="Weekly unemployment claims move markets. See the full video for the latest numbers." ;;
-            *)
-              TEXT="Market update for today. Full details in the video." ;;
-          esac
-          python -c "from gtts import gTTS; gTTS(text='$TEXT', lang='en', slow=False).save('tts/out.mp3')"
-          echo "tts_file=tts/out.mp3" >> $GITHUB_OUTPUT
+          PYTHONPATH=. manim -qh \
+            --format=mp4 \
+            --media_dir media \
+            "$SCENE_FILE" \
+            "$SCENE_NAME"
 
-      - name: Merge TTS with rendered video
-        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
-        run: |
-          VIDEO_PATH=$(find . -name "${{ steps.scene.outputs.scene }}.mp4" -not -path "*/partial_movie_files/*" | head -1)
+          echo "Searching for rendered video..."
+
+          VIDEO_PATH=$(find media/videos -type f \
+            -iname "${SCENE_NAME}.mp4" \
+            -not -path "*/partial_movie_files/*" | head -n 1)
+
           if [ -z "$VIDEO_PATH" ]; then
-            echo "::error::Video file not found for ${{ steps.scene.outputs.scene }}"
-            find . -name "*.mp4" -not -path "./.git/*" | head -20
+            echo "::error::Manim did not generate the expected video."
+            find media -type f -iname "*.mp4"
             exit 1
           fi
-          ffmpeg -y -i "$VIDEO_PATH" -i tts/out.mp3 -c:v copy -c:a aac -shortest "${VIDEO_PATH%.mp4}-audio.mp4"
-          mv "${VIDEO_PATH%.mp4}-audio.mp4" "$VIDEO_PATH"
 
+          mkdir -p output
+
+          cp "$VIDEO_PATH" "output/${SCENE_NAME}.mp4"
+
+          echo "video_path=output/${SCENE_NAME}.mp4" >> "$GITHUB_OUTPUT"
+
+          echo "Render successful: output/${SCENE_NAME}.mp4"
+
+      # STEP 2: GENERATE NARRATION
+      - name: Generate TTS Narration
+        id: tts
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
+        run: |
+          set -e
+
+          mkdir -p tts
+
+          SCENE_NAME="${{ steps.scene.outputs.scene }}"
+
+          case "$SCENE_NAME" in
+            SP500Returns)
+              TEXT="S and P 500 returns today. Watch the full video for details."
+              ;;
+            unemployment-claims)
+              TEXT="Weekly unemployment claims move markets. See the latest numbers."
+              ;;
+            *)
+              TEXT="Market update for today. Full details in the video."
+              ;;
+          esac
+
+          python -c "from gtts import gTTS; gTTS(text='$TEXT', lang='en', slow=False).save('tts/out.mp3')"
+
+          test -s tts/out.mp3
+
+          echo "tts_file=tts/out.mp3" >> "$GITHUB_OUTPUT"
+
+          echo "Narration generated successfully."
+
+      # STEP 3: MERGE VIDEO AND AUDIO
+      - name: Merge TTS with Rendered Video
+        if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+
+          VIDEO_PATH="${{ steps.render.outputs.video_path }}"
+          AUDIO_PATH="${{ steps.tts.outputs.tts_file }}"
+
+          if [ ! -f "$VIDEO_PATH" ]; then
+            echo "::error::Rendered video not found: $VIDEO_PATH"
+            exit 1
+          fi
+
+          if [ ! -f "$AUDIO_PATH" ]; then
+            echo "::error::TTS audio not found: $AUDIO_PATH"
+            exit 1
+          fi
+
+          TEMP_PATH="output/final-video.mp4"
+
+          ffmpeg -y \
+            -i "$VIDEO_PATH" \
+            -i "$AUDIO_PATH" \
+            -map 0:v:0 \
+            -map 1:a:0 \
+            -c:v copy \
+            -c:a aac \
+            -af apad \
+            -shortest \
+            -movflags +faststart \
+            "$TEMP_PATH"
+
+          mv "$TEMP_PATH" "$VIDEO_PATH"
+
+          echo "Video and narration merged successfully."
+
+          ffprobe -v error \
+            -show_entries format=duration \
+            -of default=noprint_wrappers=1 \
+            "$VIDEO_PATH"
+
+      # STEP 4: UPLOAD TO YOUTUBE
       - name: Upload to YouTube
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         run: |
-          VIDEO_PATH=$(find . -name "${{ steps.scene.outputs.scene }}.mp4" -not -path "*/partial_movie_files/*" | head -1)
-          if [ -z "$VIDEO_PATH" ]; then
-            echo "::error::Video file not found for ${{ steps.scene.outputs.scene }}"
-            find . -name "*.mp4" -not -path "./.git/*" | head -20
+          set -e
+
+          VIDEO_PATH="${{ steps.render.outputs.video_path }}"
+
+          if [ ! -f "$VIDEO_PATH" ]; then
+            echo "::error::Final video not found."
             exit 1
           fi
-          python upload.py --video "$VIDEO_PATH" --topic "${{ steps.scene.outputs.topic_slug }}" --privacy public
+
+          python upload.py \
+            --video "$VIDEO_PATH" \
+            --topic "${{ steps.scene.outputs.topic_slug }}" \
+            --privacy public
+
+          echo "YouTube upload completed."
+
         env:
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
 
-      - name: Upload video as artifact (backup)
+      # STEP 5: SAVE BACKUP
+      - name: Upload Video Backup
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.scene.outputs.scene }}-${{ github.run_number }}
-          path: media/videos/
+          name: finance-video-${{ github.run_number }}
+          path: output/*.mp4
+          if-no-files-found: error
           retention-days: 30
 
-      - name: Notify on failure
-        if: failure()
-        run: |
-          echo "::error::Render or upload failed for ${{ steps.scene.outputs.scene }}"
-
+      # STEP 6: MARK PUBLISHED
       - name: Mark Published
         if: github.event_name == 'workflow_dispatch' || steps.schedule.outputs.skip != 'true'
-        run: python scripts/mark_published.py --topic "${{ steps.scene.outputs.topic_slug }}"
+        run: |
+          python scripts/mark_published.py \
+            --topic "${{ steps.scene.outputs.topic_slug }}"
+
+      # STEP 7: FAILURE NOTIFICATION
+      - name: Notify on Failure
+        if: failure()
+        run: |
+          echo "::error::Finance video workflow failed."
+          echo "Check the failed step in GitHub Actions."
