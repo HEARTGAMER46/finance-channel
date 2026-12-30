@@ -422,6 +422,142 @@ class ReelFedWatch(ReelBase):
 
 
 # ============================================================
+# REEL 7: Unemployment Claims (Sahm Rule)
+# ============================================================
+class ReelUnemploymentClaims(ReelBase):
+    """Initial Jobless Claims — 4-week average with Sahm Rule recession signal."""
+
+    def construct(self):
+        # Hook
+        hook = Text("Recession Signal Flashing?", font_size=52, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
+        hook.to_edge(UP, buff=1.0)
+        subtitle = Text("Initial Jobless Claims & Sahm Rule", font_size=30, color=FinanceColors.TEXT_SECONDARY)
+        subtitle.next_to(hook, DOWN, buff=0.2)
+
+        self.play(Write(hook), run_time=0.5)
+        self.play(FadeIn(subtitle, shift=UP*0.3), run_time=0.3)
+        self.wait(0.5)
+
+        # Load FRED ICSA (Initial Claims)
+        try:
+            icsa = load_fred("ICSA", start="2020-01-01")
+
+            if not icsa.empty:
+                # 4-week moving average
+                icsa["ma4"] = icsa["value"].rolling(4).mean()
+                ma4 = icsa["ma4"].dropna().tail(156)  # Last ~3 years
+
+                # Sahm Rule: 3-month avg unemployment up 0.5pp from 12-month low
+                # Approximate: claims 4-week MA > 250k = elevated risk
+                current_ma4 = ma4.iloc[-1]
+                sahm_trigger = 250  # thousands
+
+                # Create vertical line chart
+                chart = self.create_vertical_line_chart(
+                    ma4,
+                    "Initial Claims 4-Week MA (thousands)",
+                    FinanceColors.ACCENT_BLUE,
+                    threshold=sahm_trigger,
+                    threshold_label="Sahm Rule Alert (~250k)"
+                )
+                chart.center().shift(UP * 0.3)
+                self.play(Create(chart.axes), Create(chart.line), run_time=2)
+
+                # Threshold line animation
+                if hasattr(chart, 'threshold_line'):
+                    self.play(Create(chart.threshold_line), run_time=0.5)
+
+                self.wait(0.5)
+
+                # Current value card
+                current_label = Text(f"Current: {current_ma4:,.0f}k", font_size=42, color=FinanceColors.ACCENT_YELLOW, weight=BOLD)
+                current_label.next_to(chart, DOWN, buff=0.5)
+                self.play(Write(current_label), run_time=0.5)
+
+                # Signal
+                if current_ma4 >= sahm_trigger:
+                    signal_text = "⚠️ ELEVATED — Sahm Rule Risk Zone"
+                    signal_color = FinanceColors.ACCENT_RED
+                else:
+                    signal_text = "✅ NORMAL — Below Recession Threshold"
+                    signal_color = FinanceColors.ACCENT_GREEN
+
+                signal = Text(signal_text, font_size=32, color=signal_color, weight=BOLD)
+                signal.next_to(current_label, DOWN, buff=0.3)
+                self.play(Write(signal), run_time=0.5)
+                self.wait(1.5)
+
+                # Context
+                context = Text(
+                    "4-week MA smooths weekly volatility.\nSahm Rule: 0.5pp rise in 3-mo avg unemployment = recession signal.",
+                    font_size=28,
+                    color=FinanceColors.TEXT_SECONDARY,
+                    line_spacing=1.3
+                )
+                context.next_to(signal, DOWN, buff=0.5).set_width(7.5)
+                self.play(Write(context), run_time=1)
+                self.wait(2)
+
+                self.play(FadeOut(chart), FadeOut(current_label), FadeOut(signal), FadeOut(context))
+        except Exception as e:
+            msg = Text("Loading claims data...", font_size=36, color=FinanceColors.TEXT_SECONDARY)
+            self.play(Write(msg))
+            self.wait(1)
+            self.play(FadeOut(msg))
+
+        self.play(FadeOut(hook), FadeOut(subtitle))
+        self.show_outro_reel("Claims Tell the Truth", "@YourChannel")
+
+    def create_vertical_line_chart(self, data: pd.Series, title: str, color: str, threshold=None, threshold_label=None):
+        """Create a vertical-oriented line chart with optional threshold."""
+        x_vals = np.arange(len(data))
+        y_vals = data.values
+
+        y_min = float(y_vals.min())
+        y_max = float(y_vals.max())
+        y_pad = (y_max - y_min) * 0.15
+
+        if threshold and threshold > y_max:
+            y_max = threshold + y_pad
+
+        axes = Axes(
+            x_range=[0, len(x_vals), max(1, len(x_vals) // 6)],
+            y_range=[y_min - y_pad, y_max + y_pad, max(1, (y_max - y_min) / 4)],
+            x_length=6.5,
+            y_length=10,
+            axis_config={"color": FinanceColors.TEXT_SECONDARY, "stroke_width": 1, "font_size": 20},
+            tips=False,
+        )
+
+        points = [axes.c2p(x, y) for x, y in zip(x_vals, y_vals)]
+        line = VMobject()
+        line.set_points_smoothly(points)
+        line.set_stroke(color, width=4)
+
+        chart_group = VGroup(axes, line)
+
+        # Threshold line
+        if threshold:
+            thresh_line = Line(
+                axes.c2p(0, threshold), axes.c2p(len(x_vals), threshold),
+                color=FinanceColors.ACCENT_RED, stroke_width=2, stroke_opacity=0.7, stroke_dasharray=[0.1, 0.1]
+            )
+            chart_group.add(thresh_line)
+            chart_group.threshold_line = thresh_line
+
+            if threshold_label:
+                thresh_text = Text(threshold_label, font_size=20, color=FinanceColors.ACCENT_RED)
+                thresh_text.next_to(thresh_line, UP, buff=0.1).shift(RIGHT * 1)
+                chart_group.add(thresh_text)
+
+        title_text = Text(title, font_size=26, color=FinanceColors.TEXT_PRIMARY, weight=BOLD)
+        title_text.next_to(axes, UP, buff=0.3)
+        chart_group.add(title_text)
+
+        return chart_group
+
+
+# ============================================================
 # REEL OUTRO HELPER
 # ============================================================
 def show_outro_reel(self, message: str, handle: str):
@@ -446,3 +582,4 @@ ReelDataPoint.show_outro_reel = show_outro_reel
 ReelMythBuster.show_outro_reel = show_outro_reel
 ReelSectorSpotlight.show_outro_reel = show_outro_reel
 ReelFedWatch.show_outro_reel = show_outro_reel
+ReelUnemploymentClaims.show_outro_reel = show_outro_reel
