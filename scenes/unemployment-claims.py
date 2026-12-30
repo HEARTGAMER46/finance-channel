@@ -4,8 +4,8 @@ Topic: Jobless Claims Spike: Recession Signal?
 """
 
 from manim import *
-from scenes.templates.reel_templates import ReelMarketSnapshot as UnemploymentClaims
+from scenes.templates.reel_templates import ReelUnemploymentClaims
 
 if __name__ == "__main__":
-    scene = UnemploymentClaims()
+    scene = ReelUnemploymentClaims()
     scene.render()
